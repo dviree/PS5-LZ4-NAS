@@ -81,6 +81,9 @@ actions; PS5: ShadowMount *Hide* renames to `.name`). Last finished
 
 ## Done recently (newest first)
 
+- ampr-emu-ng → `489ae0e` (after v0.5.0): errno kept on successful path hooks, save
+  icon as bytes, shared save mounts dropped. Forge → v0.5.7 (ampr_emu.index with an
+  8-byte aligned slot table no longer damaged, CLI edit); PS5 ELF → v0.5.7.
 - ampr-emu-ng → `d20210e` (v0.5.0): missing loose files resolve to ENOENT, full
   getdents batches on virtual directories (a title that lists once saw no packed files).
 - ampr-emu-ng → `abaebff` (19 Nov): index hash collisions, saves in 4.xx backports,

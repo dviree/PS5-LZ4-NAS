@@ -5255,8 +5255,8 @@ def receiver_start() -> dict:
 
 # Match the reviewed Forge release used by the NAS packer. A console payload
 # has its own bundled runtime; it is not the newer NAS runtime in this image.
-FORGE_PS5_VERSION = "0.5.6"
-FORGE_PS5_SHA256 = "f0415aab6ded1cdf875418b6683ab56aeae3721492af99fba71b08c2c351f82f"
+FORGE_PS5_VERSION = "0.5.7"
+FORGE_PS5_SHA256 = "83a7e82a9070a671953d96e4acfc909697505281e4a023a2c6411316c2c1ce6c"
 FORGE_PS5_PATH = "/data/pldmgr/payloads/ps5-dump-forge/ps5-dump-forge.elf"
 
 

@@ -52,9 +52,9 @@
 
 ## Current upstream integration
 
-- ampr-emu-ng is pinned to upstream `d20210e` (v0.5.0: ENOENT for missing loose files, full
-  getdents; index hash fix, 4.xx-backport
-  saves, 150.89 MiB PRX, load-time stack overflow fix, bigger cache, save-mount fixes; compiled index view, v0.4.0 save-thread stack overflow fixed, save/equeue fixes, fds under 1024), including the fd read priority fix from PR #51 (issue #37). Forge is v0.5.6.
+- ampr-emu-ng is pinned to upstream main `489ae0e` (after v0.5.0: errno fix, save icon as
+  bytes; v0.5.0: ENOENT for missing loose files, full getdents; index hash fix, 4.xx-backport
+  saves, 150.89 MiB PRX, load-time stack overflow fix, bigger cache, save-mount fixes; compiled index view, v0.4.0 save-thread stack overflow fixed, save/equeue fixes, fds under 1024), including the fd read priority fix from PR #51 (issue #37). Forge is v0.5.7.
 - The Remote tab can install/start the checksum-verified Forge PS5 ELF; its
   bundled runtime is separate from the newer runtime installed by NAS packing.
 

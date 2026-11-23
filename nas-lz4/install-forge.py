@@ -13,11 +13,11 @@ import tarfile
 import tempfile
 import urllib.request
 
-VERSION = '0.5.6'
-REF = '2dc0a29071fd909e30b00bce34e2cfe28ac05767'
+VERSION = '0.5.7'
+REF = 'af4819fad8017fd7acc0d4c2f446e68d4ccab8d4'
 ASSETS = {
-    'x86_64': ('x86-64', '7bc7d1bc323f6b803f923a563696be0e64a733ceac551fadbff3f18495dcb3ae'),
-    'aarch64': ('arm64', 'c7ddfe308d23051ec15de465a34ce6c8f7def152d801b0f310ec6e68454f8d6d'),
+    'x86_64': ('x86-64', '7e6bb6c532816f6f487c6cd18aae234b5c34ecd9ae2fbd5d865d2e6596272a5c'),
+    'aarch64': ('arm64', '830ca7414d7853c7872e8eb418877f19ef52d4c4afd3c7391e7aaff93c084e53'),
 }
 NG_SHA = '9c7c41b3216bc4f877d67e3c2e5c9c8f9ffabdd5065f4f3fe0dd98fa7228386f'
 SOURCE_SHA = '322f4c923439bf963ea02774d70a70e2e5cf276489253f8fbd9842e5f87058f3'

@@ -64,7 +64,7 @@ removed on 2026-11-10. Its PS5 engine/app code is pruned from `ps5lz4.py` and th
 - Page data: `dashboard_data` (`/api/dashboard`: `games` rows for originals,
   `copies` one per packed folder, `pkgs`, …), `game_detail`.
 - PS5 side: FTP (`ps5_ftp_*`), pkg-receiver (`receiver_*`, port 12800),
-  Forge console ELF (`forge_ps5_elf`/`forge_ps5_install`: verified v0.5.6,
+  Forge console ELF (`forge_ps5_elf`/`forge_ps5_install`: verified v0.5.7,
   Payload Manager or elfldr, console UI on port 8095),
   ShadowMountPlus via receiver (`smp`, `launch_check`), packages
   (`scan_pkgs`, `pkg_install*`, `ps5_installed`, `pkg_on_ps5`).
@@ -80,7 +80,7 @@ removed on 2026-11-10. Its PS5 engine/app code is pruned from `ps5lz4.py` and th
 
 ## Upstreams and pins
 
-- quer3q/ampr-emu-ng main (pin `NG_COMMIT` in Dockerfile, `d20210e` v0.5.0,
+- quer3q/ampr-emu-ng main (pin `NG_COMMIT` in Dockerfile, `489ae0e` main after v0.5.0,
   including PR #51 fd read priority for issue #37, on-demand index reads and
   exact-size pack reads; kernel AIO built in).
 - quer3q/ps5-dump-forge releases (pin in `install-forge.py`).
