@@ -5,6 +5,9 @@ ends (see `CLAUDE.md`). No real game names (Title IDs only), no personal data.
 
 ## >RESUME HERE
 
+Done 2026-11-24: "Follow quer3q" schedule turned off (owner); the workflow
+runs by hand only. Pins stay at ampr-emu-ng 489ae0e and Forge 0.5.7.
+
 Done 2026-11-13: Remote page can copy the checksum-verified quer3q Forge
 v0.5.5 PS5 ELF to Payload Manager and start it there (ELF loader fallback),
 then link to the console's port 8095 Pack page. Console runs Forge's bundled

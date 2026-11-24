@@ -4,11 +4,11 @@
 # the blast radius of upstream's change, the NAS tests and the image build
 # (runtime tests and PRX verifier) run, and a pull request to main is opened.
 # Nothing reaches main or the NAS image until someone merges it.
+# Runs by hand only (Actions > Follow quer3q > Run workflow); the schedule
+# was turned off by the owner on 2026-11-24.
 name: Follow quer3q
 
 on:
-  schedule:
-    - cron: '41 */3 * * *'
   workflow_dispatch:
 
 permissions:

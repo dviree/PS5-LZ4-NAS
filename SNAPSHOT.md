@@ -11,7 +11,7 @@ callers/skeleton`); line numbers below drift, names don't.
 | `pkg-receiver/` | Glass theme + extras for pkg-receiver (PS5 package installer payload) | C, JS, Py |
 | `tools/` | `quer3q_update.py` (follow quer3q only) | Python |
 | `tests/nas/` | `python3 -m unittest discover -s tests/nas`, `node tests/nas/*.cjs` | Py, JS |
-| `.github/workflows/` | `build-image.yml` (NAS image on `nas-build`), `quer3q-update.yml`, `pkg-receiver.yml` | YAML |
+| `.github/workflows/` | `build-image.yml` (NAS image on `nas-build`), `quer3q-update.yml` (by hand only), `pkg-receiver.yml` | YAML |
 
 theghostonline's parts (`src/`, `app/`, `assets/`, `nas/`, `tests/host`,
 `third_party/`, `compat/`, bundled profiles, release and sync workflows) were
