@@ -21,12 +21,12 @@ v3 or later (`LICENSE`).
 
 ## PS5 Dump Forge and ampr-emu-ng (NAS packing)
 
-The NAS image includes the unmodified PS5 Dump Forge 0.5.7 CLI (GPL-3.0-or-later):
-https://github.com/quer3q/ps5-dump-forge/tree/v0.5.7
+The NAS image includes the unmodified PS5 Dump Forge 0.6.0 CLI (GPL-3.0-or-later):
+https://github.com/quer3q/ps5-dump-forge/tree/v0.6.0
 
 Zstd and LZ4 NG use the ampr-emu-ng build described below. Forge also ships
-an unmodified ampr-emu-ng 0.3.4 runtime, SHA-256
-`7d1bb260f954b755ed687733e52ccfa38c31440a9b88a6fbba5b3b75e08bfa26`,
+an unmodified ampr-emu-ng 0.5.1 runtime, SHA-256
+`7ca61afc444f0b44d2f005506dde16cb43e74dae4b1e045323b291b8db1c3d5d`,
 which the NAS build replaces after packing with its pinned upstream build.
 
 `nas-lz4/install-forge.py` pins the release archive hashes and runtime provenance.

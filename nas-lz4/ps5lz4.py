@@ -1723,7 +1723,7 @@ def forge_command(source: Path, output: Path, codec: str, level: int, unpack: bo
         return argv + ["--zstd-unpack" if codec == "zstd" else "--lz4-unpack"]
     if codec == "zstd":
         return argv + ["--zstd-pack", "--zstd-level", str(level)]
-    return argv + ["--lz4-pack", "--lz4-runtime", "ng", "--lz4-level", str(level if level >= 5 else 0)]
+    return argv + ["--lz4-pack", "--lz4-level", str(level if level >= 5 else 0)]
 
 
 def lz4_format_problem(game: Path) -> str | None:
@@ -5255,8 +5255,8 @@ def receiver_start() -> dict:
 
 # Match the reviewed Forge release used by the NAS packer. A console payload
 # has its own bundled runtime; it is not the newer NAS runtime in this image.
-FORGE_PS5_VERSION = "0.5.7"
-FORGE_PS5_SHA256 = "83a7e82a9070a671953d96e4acfc909697505281e4a023a2c6411316c2c1ce6c"
+FORGE_PS5_VERSION = "0.6.0"
+FORGE_PS5_SHA256 = "420265c626d517ed433ecf360092dc28e1061fd0ac29346de488c41cde3ac0d2"
 FORGE_PS5_PATH = "/data/pldmgr/payloads/ps5-dump-forge/ps5-dump-forge.elf"
 
 

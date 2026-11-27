@@ -49,8 +49,7 @@ class ForgeOptionsTests(unittest.TestCase):
             self.assertIn('--full-verify', cmd)
             self.assertNotIn('--delete-source', cmd)
             self.assertIn('--' + codec + '-pack', cmd)
-            if codec == 'lz4':
-                self.assertEqual(cmd[cmd.index('--lz4-runtime') + 1], 'ng')
+            self.assertNotIn('--lz4-runtime', cmd)  # gone in Forge 0.6.0; ampr-emu-ng is its only runtime
         for codec, level in [('zip', 5), ('zstd', 23), ('lz4', 13)]:
             with self.assertRaises(app.JobError):
                 app.forge_command(Path('/src'), Path('/out'), codec, level)

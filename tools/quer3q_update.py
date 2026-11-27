@@ -28,6 +28,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parent.parent
 DOCKERFILE = ROOT / "nas-lz4" / "Dockerfile"
 FORGE_PY = ROOT / "nas-lz4" / "install-forge.py"
+APP_PY = ROOT / "nas-lz4" / "ps5lz4.py"
 DOCS = [ROOT / "nas-lz4" / "README.md", ROOT / "THIRD_PARTY_NOTICES.md"]
 NG_REPO = "https://github.com/quer3q/ampr-emu-ng"
 FORGE_REPO = "https://github.com/quer3q/ps5-dump-forge"
@@ -95,7 +96,7 @@ def apply_forge(old: str, new: str, tmp: Path) -> str:
     sums = {line.split()[1].lstrip("*"): line.split()[0] for line in fetch(base + "/SHA256SUMS").decode().splitlines() if line.strip()}
     arch = {}
     for machine, name in (("x86_64", "x86-64"), ("aarch64", "arm64")):
-        asset = f"ps5-dump-forge-{new}-linux-{name}.tar.gz"
+        asset = f"ps5-dump-forge-cli-{new}-linux-{name}"  # bare static CLI since 0.6.0
         digest = hashlib.sha256(fetch(f"{base}/{asset}")).hexdigest()
         if sums.get(asset) != digest:
             raise SystemExit(f"{asset}: SHA-256 {digest} is not what upstream's SHA256SUMS lists")
@@ -120,6 +121,12 @@ def apply_forge(old: str, new: str, tmp: Path) -> str:
     f = re.sub(r"^SOURCE_SHA = '[0-9a-f]{64}'$", f"SOURCE_SHA = '{src_sha}'", f, flags=re.M)
     f = re.sub(r"ampr-emu-ng-[\d.]+-src\.tar\.gz", tars[0].name, f)
     FORGE_PY.write_text(f)
+    elf = f"ps5-dump-forge-{new}-ps5.elf"
+    if elf in sums:
+        a = APP_PY.read_text()
+        a = re.sub(r'^FORGE_PS5_VERSION = "[\d.]+"$', f'FORGE_PS5_VERSION = "{new}"', a, flags=re.M)
+        a = re.sub(r'^FORGE_PS5_SHA256 = "[0-9a-f]{64}"$', f'FORGE_PS5_SHA256 = "{sums[elf]}"', a, flags=re.M)
+        APP_PY.write_text(a)
     return f"**PS5 Dump Forge** v{old} → v{new} (`{ref[:7]}`); archives and the vendored runtime match upstream's SHA256SUMS.\n"
 
 
