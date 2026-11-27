@@ -55,9 +55,10 @@
 - The "Follow quer3q" workflow runs by hand only (owner, 2026-11-24); no schedule.
   Don't turn the schedule back on without the owner's OK.
 
-- ampr-emu-ng is pinned to upstream main `489ae0e` (after v0.5.0: errno fix, save icon as
+- ampr-emu-ng is pinned to upstream main `e1789c1` (v0.5.1: lane EOP overlap back,
+  8-thread pread pool, loose save icon from disk, directory listing on EINVAL; after v0.5.0: errno fix, save icon as
   bytes; v0.5.0: ENOENT for missing loose files, full getdents; index hash fix, 4.xx-backport
-  saves, 150.89 MiB PRX, load-time stack overflow fix, bigger cache, save-mount fixes; compiled index view, v0.4.0 save-thread stack overflow fixed, save/equeue fixes, fds under 1024), including the fd read priority fix from PR #51 (issue #37). Forge is v0.5.7.
+  saves, 150.89 MiB PRX, load-time stack overflow fix, bigger cache, save-mount fixes; compiled index view, v0.4.0 save-thread stack overflow fixed, save/equeue fixes, fds under 1024), including the fd read priority fix from PR #51 (issue #37). Forge is v0.5.7 (v0.6.0 is tagged but had no release files on 2026-11-27).
 - The Remote tab can install/start the checksum-verified Forge PS5 ELF; its
   bundled runtime is separate from the newer runtime installed by NAS packing.
 

@@ -867,7 +867,7 @@ Mark the result on the web page and share it with the community.
 ## Runtime fixes and Docker update
 
 NG outputs now use ampr-emu-ng `main` at
-`489ae0e6835eeb3e36706d317a59534f91aca50d` from https://github.com/quer3q/ampr-emu-ng
+`e1789c11bf36c2f4e9b67c5452935c1816674a2c` from https://github.com/quer3q/ampr-emu-ng
 (main after v0.5.0, 22 Nov: errno preserved on successful overlay path hooks, a loose
 save icon handed over as bytes when the save service refuses its path, shared save
 mounts dropped; v0.5.0, 20 Nov: a loose file the index lists but the disk lacks resolves to ENOENT,

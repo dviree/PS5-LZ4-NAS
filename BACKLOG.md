@@ -5,6 +5,9 @@ ends (see `CLAUDE.md`). No real game names (Title IDs only), no personal data.
 
 ## >RESUME HERE
 
+Done 2026-11-27 (by hand): ampr-emu-ng -> e1789c1 (v0.5.1). Forge v0.6.0 is
+tagged but its release files 404; stays 0.5.7, run the follower again later.
+
 Done 2026-11-24: "Follow quer3q" schedule turned off (owner); the workflow
 runs by hand only. Pins stay at ampr-emu-ng 489ae0e and Forge 0.5.7.
 
