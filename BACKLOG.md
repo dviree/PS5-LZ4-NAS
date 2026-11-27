@@ -71,6 +71,11 @@ actions; PS5: ShadowMount *Hide* renames to `.name`). Last finished
 
 ## Known issues
 
+- PPSA38500 v01.002.001 as `.pkg`: Forge 0.6.0 refuses it ("layout descriptor (51118504
+  bytes) may need 561 MiB ... more than the 384 MiB allowed", `MAX_OPEN` in
+  ps5-dump-forge-fpkg/src/mount.rs). Upstream issue ampr-emu-ng #123; no quer3q fix yet.
+  Pack it from a folder or .exfat instead; wait for a quer3q release (no forks).
+
 - A game's report (`state/reports/<id>.json`) describes only its last pack; the
   page now uses `copies` per folder and `requires_ng` checks the report's
   `output`, but other report readers (e.g. community report level) still see
