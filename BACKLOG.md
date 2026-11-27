@@ -71,10 +71,10 @@ actions; PS5: ShadowMount *Hide* renames to `.name`). Last finished
 
 ## Known issues
 
-- PPSA38500 v01.002.001 as `.pkg`: Forge 0.6.0 refuses it ("layout descriptor (51118504
-  bytes) may need 561 MiB ... more than the 384 MiB allowed", `MAX_OPEN` in
-  ps5-dump-forge-fpkg/src/mount.rs). Upstream issue ampr-emu-ng #123; no quer3q fix yet.
-  Pack it from a folder or .exfat instead; wait for a quer3q release (no forks).
+- PPSA38500 v01.002.001 as `.pkg`: Forge 0.5.7 refused its 51,118,504-byte layout descriptor
+  ("may need 561 MiB ... 384 MiB allowed"). Forge 0.6.0 has quer3q's own fix (counting walk,
+  32 B per block): the same descriptor costs ~189 MiB there, so the fork PR (quer3q #75,
+  closed) is not needed. Not yet tried on the real .pkg.
 
 - A game's report (`state/reports/<id>.json`) describes only its last pack; the
   page now uses `copies` per folder and `requires_ng` checks the report's
