@@ -26,7 +26,7 @@
   (owner, 2026-11-13): Forge unpacks it in memory; the LZ4 copy stays.
 - New packs are Zstd only, packed by PS5 Dump Forge for ampr-emu-ng (owner,
   2026-11-13; replaces "LZ4 NG or Zstd"). No LZ4 or LZ4 NG option anywhere;
-  existing LZ4 copies stay, are listed and get runtime upgrades.
+  existing LZ4 copies stay and are listed (runtime upgrade only by hand).
 - Nothing from theghostonline in the repo or image (owner, 2026-11-10): no
   engine, PS5 app, `ampr_pack`, APR-EMU file, profiles or loose-file rules, sync. Only
   quer3q's Forge and ampr-emu-ng. Don't bring any of it back.
@@ -36,8 +36,8 @@
 - After a feature, give the update command:
   `cd /volume2/docker/ps5-lz4 && ./lz4-ps5.sh update --force`
   (after the `Build NAS image` run on `nas-build` is green).
-- `update` also upgrades ampr-emu-ng in existing LZ4 NG/Zstd copies (`apr --fix`);
-  APR-EMU copies and originals are not touched.
+- `update` does not touch packed copies (owner, 2026-11-27): they keep the ampr-emu-ng
+  they were packed with; `./lz4-ps5.sh apr --fix` upgrades them only when run by hand.
 - Older NAS installs must first replace their local `lz4-ps5.sh` with this repo's
   wrapper; its update migrates the Zstd mount and exports `COMPOSE_FILE`.
 - A report for one codec must not make a fresh pack of the other codec count

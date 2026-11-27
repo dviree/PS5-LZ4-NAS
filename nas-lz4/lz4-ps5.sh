@@ -99,13 +99,8 @@ YAML
   fi
   sleep 5
   docker exec -u "$PUID:$PGID" "$CONTAINER" ps5lz4 --version
-  # Put the image's ampr-emu-ng build into every LZ4 NG and Zstd copy that has an
-  # older one (only the runtime file and its index record change; originals and
-  # APR-EMU copies are not touched). PS5LZ4_SKIP_RUNTIME_UPGRADE=1 skips it.
-  if [ "${PS5LZ4_SKIP_RUNTIME_UPGRADE:-}" != 1 ]; then
-    echo "updating ampr-emu-ng in the packed copies…"
-    docker exec -u "$PUID:$PGID" "$CONTAINER" ps5lz4 apr --fix | grep -E 'FIXED|upgrade|WRONG|MISSING|NEEDS|need repair|no packed|unchanged' || echo "all copies already had the newest runtime"
-  fi
+  # Packed copies keep the ampr-emu-ng they were packed with (owner, 2026-11-27);
+  # `./lz4-ps5.sh apr --fix` upgrades them by hand.
   exit 0
 fi
 
