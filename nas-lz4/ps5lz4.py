@@ -5048,7 +5048,10 @@ def pkg_info(path: Path) -> dict:
                 if isinstance(fw, str) and fw.startswith("0x") and len(fw) >= 6:
                     info["firmware"] = f"{int(fw[2:4], 16):x}.{fw[4:6]}"
                 low = "\n".join((name, info["content_id"], path.name)).lower()
-                if any(e in ents for e in (0x0407, 0x0408, 0x1008)) or j.get("targetContentVersion"):
+                # As Forge: an update is a patch (update entries; a \x7fLIH patch package isn't
+                # read at all), not a param.json with targetContentVersion, which a whole game
+                # with its update merged in carries too. A named update counts as well.
+                if any(e in ents for e in (0x0407, 0x0408, 0x1008)) or re.search(r"\b(update|patch)\b", low):
                     info["category"] = "Update"
                 elif any(m in low for m in ("dlc", "add-on", "addon", "expansion", "season pass")):
                     info["category"] = "DLC"

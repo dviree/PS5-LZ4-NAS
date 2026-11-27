@@ -186,6 +186,23 @@ class ForgeIntegrationTests(unittest.TestCase):
         info = app.pkg_info(pkg)
         self.assertEqual(info['version'], '01.000.000')   # read from the package's own param.json
 
+    def test_a_merged_game_pkg_is_a_game_and_a_named_update_is_not(self):
+        # A whole game with its update merged in carries targetContentVersion; it is still a game.
+        pj = self.src/'sce_sys/param.json'
+        pj.write_text(json.dumps({'titleId': 'PPSA01234', 'contentId': 'UP0000-PPSA01234_00-TESTTESTTESTTEST',
+                                  'applicationCategoryType': 0, 'contentVersion': '01.002.001',
+                                  'targetContentVersion': '01.002.000',
+                                  'localizedParameters': {'defaultLanguage': 'en-US', 'en-US': {'titleName': 'Example'}}}))
+        merged = app.LIBRARY/'Example [PPSA01234].pkg'
+        update = app.LIBRARY/'Example [PPSA01234] [Update] [v1.24].pkg'
+        for pkg in (merged, update):
+            out = subprocess.run([app.FORGE, 'convert', str(self.src), '--to', 'pkg', '-o', str(pkg)], capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr[-500:])
+        self.assertEqual(app.pkg_info(merged)['category'], 'Game')
+        self.assertEqual(app.pkg_info(update)['category'], 'Update')
+        shutil.rmtree(self.src)
+        self.assertEqual([(e.kind, e.path.name) for e in app.scan_library()], [('pkg', merged.name)])
+
     def test_ps5_game_pkg_in_the_package_folder_is_found_too(self):
         pj = self.src/'sce_sys/param.json'
         pj.write_text(json.dumps({'titleId': 'PPSA01234', 'contentId': 'UP0000-PPSA01234_00-TESTTESTTESTTEST',

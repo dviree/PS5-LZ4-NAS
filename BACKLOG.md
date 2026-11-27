@@ -5,6 +5,10 @@ ends (see `CLAUDE.md`). No real game names (Title IDs only), no personal data.
 
 ## >RESUME HERE
 
+Done 2026-11-27: a .pkg is an Update only by its update entries or an "update"/"patch"
+name, as Forge decides (patch = \x7fLIH): targetContentVersion alone made a merged
+whole game (PPSA38500, content type 0x20) an Update and hid it from My games.
+
 Done 2026-11-27: PKG lists (`table.pkglist`) get a phone layout; the per-package
 Install/Copy buttons sat at x≈837 px, off a 390 px screen.
 
