@@ -5,6 +5,9 @@ ends (see `CLAUDE.md`). No real game names (Title IDs only), no personal data.
 
 ## >RESUME HERE
 
+Done 2026-11-27: PKG lists (`table.pkglist`) get a phone layout; the per-package
+Install/Copy buttons sat at x≈837 px, off a 390 px screen.
+
 Done 2026-11-27 (by hand): ampr-emu-ng -> e1789c1 (v0.5.1). Forge -> v0.6.0:
 its release ships a bare static CLI (`ps5-dump-forge-cli-<v>-linux-<arch>`),
 install-forge.py and the follower use it; PS5 ELF pin moved too; `--lz4-runtime`

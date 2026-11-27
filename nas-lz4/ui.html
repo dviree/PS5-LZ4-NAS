@@ -213,6 +213,11 @@ button.two small{font-size:11px;font-weight:500;opacity:.88;line-height:1.25;whi
   .mob{display:inline}
   #games td.c-saved{grid-column:1/-1;text-align:left}#games td.c-saved .sz{max-width:none}
   #games td.c-ps5:empty,#games td.c-act:empty{display:none}
+  table.pkglist{min-width:0;width:100%}table.pkglist,table.pkglist tbody{display:block}table.pkglist tbody[hidden],table.pkglist thead{display:none}
+  table.pkglist tr{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+  table.pkglist tr.pkg-group{display:block}table.pkglist tr.pkg-group th{display:block;padding:0;border:0}table.pkglist tr.pkg-group .mut{display:block;margin-top:4px}
+  table.pkglist td{border:0;padding:0}table.pkglist td.c-game,table.pkglist td:last-child{grid-column:1/-1}table.pkglist .why{overflow-wrap:anywhere}
+  table.pkglist .rowbtns{flex-direction:row;flex-wrap:wrap}
   #games td.c-ps5{grid-column:1}#games td.c-act{grid-column:2;text-align:right}
   #games td.c-ps5 .mut{display:none}
   #pkgs,#pkgs tbody,#comm,#comm tbody{display:block;min-width:0}#pkgs tr:first-child,#comm tr:first-child{display:none}
@@ -640,7 +645,7 @@ for (const [k, t] of Object.entries(PKG_TABS)) document.getElementById('p-' + k)
       <button class="ghost" onclick="loadPkgOnPs5()" title="Ask the PS5 again which packages are installed">↻ Check PS5</button>
       <button class="pri" id="${k}-all" onclick="pkgInstallAll('${k}')" title="Installs every package in the list that isn't on the PS5 yet: games first, then the newest update, then DLC">⬇ Install all</button>
     </div>
-    <div class="scroll"><table id="${k}-list"></table></div></div>`;
+    <div class="scroll"><table class="pkglist" id="${k}-list"></table></div></div>`;
 function renderPkgs(d) { if (d) for (const k in PKG_TABS) renderPkgTab(d, k); }
 // What is installed on the PS5 (pkg-receiver, ShadowMount, FTP), for the PS5 column.
 let pkgOnPs5 = null;
