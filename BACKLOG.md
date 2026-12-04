@@ -5,6 +5,10 @@ ends (see `CLAUDE.md`). No real game names (Title IDs only), no personal data.
 
 ## >RESUME HERE
 
+Done 2026-12-04: save backups go to `games/ps5-saves` (`PS5LZ4_SAVES=/saves`, host
+`SAVES_DIR`): `lz4-ps5.sh update` adds `docker-compose.saves.yml` once, install.sh
+mounts it; `save_roots()` still lists `state/saves`. Needs the new wrapper on the NAS.
+
 Done 2026-11-27: `lz4-ps5.sh update` no longer runs `apr --fix` (owner); copies keep
 their runtime until `./lz4-ps5.sh apr --fix` is run by hand.
 

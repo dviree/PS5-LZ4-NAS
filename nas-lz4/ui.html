@@ -533,7 +533,7 @@ button.two small{font-size:11px;font-weight:500;opacity:.88;line-height:1.25;whi
     <div class="dhead"><h2 style="margin:0">Save data backups</h2><span class="sp"></span>
       <button class="pri" onclick="savBackup()">Back up all saves now</button></div>
     <div class="mut">Copies every save folder on the PS5 (PS5 <code>savedata_prospero</code> and PS4 <code>savedata</code>, every user)
-    to the NAS over FTP, only reading on the PS5. Each backup is kept by date in <code>state/saves</code>; download one as a .zip, or
+    to the NAS over FTP, only reading on the PS5. Each backup is kept by date in <code id="sav-folder">ps5-saves</code> on the NAS; download one as a .zip, or
     <b>Restore</b> one game's saves to the same user on the same PS5 (close the game first). Saves are tied to the PS5 user, so
     restoring to another console or user may not work.</div>
     <div class="why" id="sav-job"></div>
@@ -2003,6 +2003,7 @@ let savTimer = null;
 async function loadSav() {
   let j;
   try { j = await (await fetch('/api/saves', {cache: 'no-store'})).json(); } catch (e) { return; }
+  if (j.folder) document.getElementById('sav-folder').textContent = j.folder;
   const job = j.job || {}, mb = b => b >= 1 << 30 ? (b / (1 << 30)).toFixed(2) + ' GB' : (b / (1 << 20)).toFixed(1) + ' MB';
   document.getElementById('sav-job').innerHTML = job.state === 'running' ? `Backing up… ${job.titles} titles, ${job.files} files, ${mb(job.bytes)}${job.current ? ' · ' + esc(job.current) : ''}`
     : job.state === 'failed' ? `<span class="bad">Backup failed: ${esc(job.error)}</span>` : job.state === 'done' ? `<span class="good">✓ Backed up ${job.titles} titles (${mb(job.bytes)})</span>` : '';

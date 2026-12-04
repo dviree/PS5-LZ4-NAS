@@ -267,7 +267,8 @@ that container alone.
   left alone and opened as it is; another address can be set in the tab.
 - **Saves tab** (idea from P5 Manager): **Back up all saves now** copies
   every save folder on the PS5 (`/user/home/<user>/savedata_prospero` for
-  PS5 games and `savedata` for PS4 games) to `state/saves/<date>/` over FTP,
+  PS5 games and `savedata` for PS4 games) to the games share's `ps5-saves/<date>/`
+  (`SAVES_DIR`, default next to `ps5zstd`; older backups in `state/saves` stay listed) over FTP,
   only reading on the PS5, with each file's size checked. Backups are kept
   by date, can be downloaded as a .zip, and **Restore** writes one game's
   saves back to the same user (close the game first; saves are tied to the

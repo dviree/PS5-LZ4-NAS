@@ -51,6 +51,40 @@ YAML
     COMPOSE_FILE="$files"
     export COMPOSE_FILE
   fi
+  # Save data backups go to the games share's ps5-saves folder (owner,
+  # 2026-12-04), next to ps5zstd, instead of state/saves. Older backups stay in
+  # state/saves and are still listed.
+  saves_added=0
+  if ! grep -qs 'PS5LZ4_SAVES:' "$DIR"/docker-compose*.yml; then
+    SAVES_DIR="${SAVES_DIR:-$(dirname "${ZSTD_OUTPUT:-/volume1/games/ps5zstd}")/ps5-saves}"
+    if [ ! -d "$SAVES_DIR" ]; then
+      mkdir -p "$SAVES_DIR" && chown "$PUID:$PGID" "$SAVES_DIR" || exit 1
+    fi
+    cat > "$DIR/docker-compose.saves.yml" <<YAML
+services:
+  ps5-lz4:
+    environment:
+      PS5LZ4_SAVES: /saves
+      PS5LZ4_HOST_SAVES: "$SAVES_DIR"
+    volumes:
+      - "$SAVES_DIR:/saves"
+  ps5-lz4-ui:
+    environment:
+      PS5LZ4_SAVES: /saves
+      PS5LZ4_HOST_SAVES: "$SAVES_DIR"
+    volumes:
+      - "$SAVES_DIR:/saves"
+YAML
+    files="${COMPOSE_FILE:-docker-compose.yml}"
+    case ":$files:" in *:docker-compose.saves.yml:*) ;; *) files="$files:docker-compose.saves.yml" ;; esac
+    cp -p "$DIR/.env" "$DIR/.env.before-saves"
+    sed -i '/^COMPOSE_FILE=/d; /^SAVES_DIR=/d' "$DIR/.env"
+    printf '\nSAVES_DIR=%s\nCOMPOSE_FILE=%s\n' "$SAVES_DIR" "$files" >> "$DIR/.env"
+    COMPOSE_FILE="$files"
+    export COMPOSE_FILE
+    saves_added=1
+    echo "save backups now go to $SAVES_DIR"
+  fi
   # The package folder (updates, DLC, backports) for the page's PKG installer
   # tab, on installs made before it: mounted read-only into the page.
   PKG_LIBRARY="${PKG_LIBRARY:-$(dirname "$(dirname "$LIBRARY")")/backport-updates-dlc}"
@@ -74,7 +108,7 @@ YAML
   for c in "$CONTAINER" "$CONTAINER-ui"; do
     [ "$(docker inspect -f '{{.State.Running}}' "$c" 2>/dev/null)" = true ] || running=0
   done
-  if [ "$(docker image inspect -f '{{.Id}}' "$IMAGE")" = "$old" ] && [ "$running" = 1 ] && [ -z "${pkg_added:-}" ] && [ "$zstd_added" = 0 ]; then
+  if [ "$(docker image inspect -f '{{.Id}}' "$IMAGE")" = "$old" ] && [ "$running" = 1 ] && [ -z "${pkg_added:-}" ] && [ "$zstd_added" = 0 ] && [ "$saves_added" = 0 ]; then
     echo "already up to date"
     exit 0
   fi
@@ -99,6 +133,9 @@ YAML
   fi
   sleep 5
   docker exec -u "$PUID:$PGID" "$CONTAINER" ps5lz4 --version
+  if grep -qs 'PS5LZ4_SAVES:' "$DIR"/docker-compose*.yml && ! docker exec -u "$PUID:$PGID" "$CONTAINER-ui" sh -c 'touch /saves/.write-test && rm /saves/.write-test' 2>/dev/null; then
+    echo "WARNING: the save folder is not writable as $PUID:$PGID; fix with: chown -R $PUID:$PGID \"$(grep '^SAVES_DIR=' "$DIR/.env" | cut -d= -f2-)\""
+  fi
   # Packed copies keep the ampr-emu-ng they were packed with (owner, 2026-11-27);
   # `./lz4-ps5.sh apr --fix` upgrades them by hand.
   exit 0

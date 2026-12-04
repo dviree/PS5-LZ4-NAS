@@ -3901,9 +3901,13 @@ def ps5_uninstall(tid: str) -> str:
 
 
 # Save data backups (idea from P5 Manager): the PS5's save folders, read over
-# FTP into state/saves/<date>/<user>/<kind>/<TITLE>/, with a manifest. Only
-# reading on the PS5; a restore writes one title's folder back.
-SAVES = STATE / "saves"
+# FTP into <saves>/<date>/<user>/<kind>/<TITLE>/, with a manifest. Only
+# reading on the PS5; a restore writes one title's folder back. <saves> is the
+# games share's ps5-saves folder (PS5LZ4_SAVES); older backups in state/saves
+# are still listed and restorable.
+SAVES = Path(os.environ.get("PS5LZ4_SAVES") or STATE / "saves")
+HOST_SAVES = os.environ.get("PS5LZ4_HOST_SAVES", "")
+OLD_SAVES = STATE / "saves"
 SAVE_KINDS = ("savedata_prospero", "savedata")  # PS5, PS4
 _saves_job: dict = {}
 
@@ -4005,24 +4009,31 @@ def saves_backup_start(only: str = "") -> dict:
     return _saves_job
 
 
+def save_roots() -> list[Path]:
+    """Where backups are: the save folder, then the older state/saves (if another)."""
+    return [SAVES] + ([OLD_SAVES] if OLD_SAVES.resolve() != SAVES.resolve() else [])
+
+
 def saves_list() -> list[dict]:
-    out = []
-    if SAVES.is_dir():
-        for d in sorted(SAVES.iterdir(), reverse=True):
-            m = read_json(d / "manifest.json", None)
-            if not isinstance(m, dict):
-                continue
-            titles = list((m.get("titles") or {}).values())
-            out.append({"backup": d.name, "created": m.get("created"), "incomplete": m.get("incomplete"),
-                        "titles": sorted(titles, key=lambda t: (t.get("name") or t["title_id"]).lower()),
-                        "bytes": sum(t.get("bytes", 0) for t in titles)})
+    out, seen = [], set()
+    for d in sorted((d for r in save_roots() if r.is_dir() for d in r.iterdir()), key=lambda d: d.name, reverse=True):
+        m = read_json(d / "manifest.json", None) if d.name not in seen else None
+        if not isinstance(m, dict):
+            continue
+        seen.add(d.name)
+        titles = list((m.get("titles") or {}).values())
+        out.append({"backup": d.name, "created": m.get("created"), "incomplete": m.get("incomplete"),
+                    "titles": sorted(titles, key=lambda t: (t.get("name") or t["title_id"]).lower()),
+                    "bytes": sum(t.get("bytes", 0) for t in titles)})
     return out
 
 
 def saves_backup_dir(backup: str) -> Path:
-    if not re.fullmatch(r"[0-9_-]{10,20}", backup) or not (SAVES / backup / "manifest.json").is_file():
-        raise ValueError("no such backup")
-    return SAVES / backup
+    if re.fullmatch(r"[0-9_-]{10,20}", backup):
+        for root in save_roots():
+            if (root / backup / "manifest.json").is_file():
+                return root / backup
+    raise ValueError("no such backup")
 
 
 def saves_restore(backup: str, key: str) -> dict:
@@ -4097,7 +4108,7 @@ def metrics_text() -> str:
     m("ps5_downloads_active", "packages or images the PS5 is downloading from the NAS",
       len([d for d in dl if d["status"] == "downloading"]))
     m("ps5_download_rate_bytes", "bytes per second the PS5 downloads from the NAS", sum(d["rate"] for d in dl))
-    m("save_backups", "save data backups on the NAS", len([d for d in SAVES.iterdir() if d.is_dir()]) if SAVES.is_dir() else 0)
+    m("save_backups", "save data backups on the NAS", len(saves_list()))
     return "\n".join(out) + "\n"
 
 
@@ -7184,7 +7195,7 @@ def cmd_ui(args) -> int:
                 except Exception as err:
                     return self.send(400, json.dumps({"error": str(err)}).encode())
             if self.path == "/api/saves":
-                return self.send(200, json.dumps({"job": _saves_job, "backups": saves_list()}).encode())
+                return self.send(200, json.dumps({"job": _saves_job, "backups": saves_list(), "folder": HOST_SAVES or str(SAVES)}).encode())
             if self.path.startswith("/api/saves/zip?"):
                 from urllib.parse import parse_qs, urlparse
                 try:

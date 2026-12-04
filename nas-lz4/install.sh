@@ -15,6 +15,7 @@ PS4_LIBRARY="${PS4_LIBRARY:-/volume1/games/roms/ps4}"  # PS4 .pkg files (optiona
 PKG_LIBRARY="${PKG_LIBRARY:-/volume1/games/backport-updates-dlc}"  # more .pkg files: updates, DLC, backports (optional, read-only)
 OUTPUT="${OUTPUT:-/volume1/games/ps5-lz4}"
 ZSTD_OUTPUT="${ZSTD_OUTPUT:-/volume1/games/ps5zstd}"
+SAVES_DIR="${SAVES_DIR:-$(dirname "$ZSTD_OUTPUT")/ps5-saves}"
 BASE="${BASE:-/volume2/docker/ps5-lz4}"
 NAS_USER="${NAS_USER:-}"   # empty: the owner of the game library (or of an earlier install)
 IMAGE="${IMAGE:-ghcr.io/dviree/ps5-lz4:latest}"   # Watchtower keeps it updated
@@ -161,6 +162,7 @@ fi
 # ---------------------------------------------------------------- install
 say "Installing into $BASE"
 mkdir -p "$BASE/state" "$BASE/logs" "$BASE/reports" "$OUTPUT" "$ZSTD_OUTPUT"
+[ -d "$SAVES_DIR" ] || { mkdir -p "$SAVES_DIR" && chown "$PUID:$PGID" "$SAVES_DIR"; }
 chown "$PUID:$PGID" "$BASE/state" "$BASE/logs" "$BASE/reports" "$OUTPUT" "$ZSTD_OUTPUT"
 install -d -o "$PUID" -g "$PGID" "$OUTPUT/.ps5lz4-work"
 # RAR archives in the library are extracted here (the rest of the library
@@ -187,6 +189,7 @@ PGID=$PGID
 LIBRARY=$LIBRARY
 OUTPUT=$OUTPUT
 ZSTD_OUTPUT=$ZSTD_OUTPUT
+SAVES_DIR=$SAVES_DIR
 BASE=$BASE
 CONTAINER=$CONTAINER
 IMAGE=$IMAGE
@@ -217,6 +220,8 @@ services:
       PS5LZ4_HOST_OUTPUT: "$OUTPUT"
       PS5LZ4_ZSTD_OUTPUT: "/output-zstd"
       PS5LZ4_HOST_ZSTD_OUTPUT: "$ZSTD_OUTPUT"
+      PS5LZ4_SAVES: "/saves"
+      PS5LZ4_HOST_SAVES: "$SAVES_DIR"
       PS5LZ4_HOST_STATE: "$BASE/state"
       PS5LZ4_HOST_PS4_LIBRARY: "$PS4_LIBRARY"
       PS5LZ4_HOST_PKG_LIBRARY: "$PKG_LIBRARY"
@@ -230,6 +235,7 @@ services:
       - "$OUTPUT:/output"
 $PKG_MOUNT
       - "$ZSTD_OUTPUT:/output-zstd"
+      - "$SAVES_DIR:/saves"
       - "$BASE/state:/state"
       - "$BASE/logs:/state/logs"
       - "$BASE/reports:/state/reports"
@@ -257,6 +263,8 @@ $PKG_MOUNT
       PS5LZ4_HOST_OUTPUT: "$OUTPUT"
       PS5LZ4_ZSTD_OUTPUT: "/output-zstd"
       PS5LZ4_HOST_ZSTD_OUTPUT: "$ZSTD_OUTPUT"
+      PS5LZ4_SAVES: "/saves"
+      PS5LZ4_HOST_SAVES: "$SAVES_DIR"
       PS5LZ4_HOST_STATE: "$BASE/state"
       PS5LZ4_HOST_PS4_LIBRARY: "$PS4_LIBRARY"
       PS5LZ4_HOST_PKG_LIBRARY: "$PKG_LIBRARY"
@@ -269,6 +277,7 @@ $PS4_MOUNT
 $PKG_MOUNT
       - "$OUTPUT:/output:ro"
       - "$ZSTD_OUTPUT:/output-zstd:ro"
+      - "$SAVES_DIR:/saves"
       - "$BASE/state:/state"
       - "$BASE/logs:/state/logs:ro"
       - "$BASE/reports:/state/reports:ro"

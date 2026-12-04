@@ -46,6 +46,9 @@ removed on 2026-11-10. Its PS5 engine/app code is pruned from `ps5lz4.py` and th
   Zstd output in the Zstd output folder (`zstd_output`).
 - On older NAS installs, `lz4-ps5.sh update` creates a Zstd Compose override,
   saves its path in `.env` and exports `COMPOSE_FILE` before recreating services.
+- Save backups: `SAVES` = `PS5LZ4_SAVES` (`/saves` = games share `ps5-saves`), else
+  `state/saves`; `save_roots()` also lists `state/saves`. `update` adds
+  `docker-compose.saves.yml` once (`SAVES_DIR` in `.env`) and checks it is writable.
 - Always from the original; never from an LZ4 copy.
 - Queue: `state/queue.json`; `cmd_start` → background `run --from-queue`.
 - Queue checks set the requested codec on each entry; `result_for` treats an
