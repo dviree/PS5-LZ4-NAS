@@ -21,8 +21,8 @@ v3 or later (`LICENSE`).
 
 ## PS5 Dump Forge and ampr-emu-ng (NAS packing)
 
-The NAS image includes the unmodified PS5 Dump Forge 0.6.0 CLI (GPL-3.0-or-later):
-https://github.com/quer3q/ps5-dump-forge/tree/v0.6.0
+The NAS image includes the unmodified PS5 Dump Forge 0.6.1 CLI (GPL-3.0-or-later):
+https://github.com/quer3q/ps5-dump-forge/tree/v0.6.1
 
 Zstd and LZ4 NG use the ampr-emu-ng build described below. Forge also ships
 an unmodified ampr-emu-ng 0.5.1 runtime, SHA-256
@@ -36,12 +36,12 @@ NG's corresponding source archive under `/opt/ps5lz4/licenses/ps5-dump-forge`.
 ### ampr-emu-ng runtime build
 
 NG packing and repair use ampr-emu-ng commit
-`e1789c11bf36c2f4e9b67c5452935c1816674a2c` (v0.5.1, including FPKG
+`b2be90d70e0fc266345321d6edbaf4914d1c699b` (main after v0.5.1, including FPKG
 games, writable /app0, split reads, save fixes, fd read thread priority, exact-size pack reads, and James St-Pierre's
 low-descriptor, packed-fd slot, synthetic fd range and event ring fixes merged) from https://github.com/quer3q/ampr-emu-ng
 (GPL-3.0-or-later). The build checks out exactly that commit; a source archive made
 from it and the upstream LICENSE are included in the image under
-`/opt/ps5lz4/licenses/ampr-emu-ng-e1789c1/`.
+`/opt/ps5lz4/licenses/ampr-emu-ng-b2be90d/`.
 The binary is built from this source, not downloaded as an unpinned branch asset.
 
 Kernel AIO on packed files is part of that upstream commit; no patch is applied.

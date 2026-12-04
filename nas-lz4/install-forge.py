@@ -10,11 +10,11 @@ from pathlib import Path
 import shutil
 import urllib.request
 
-VERSION = '0.6.0'
-REF = '1ad9c12215e0e11036b4b72cd21f7e2e6c5ca806'
+VERSION = '0.6.1'
+REF = '11467f4f64f2dd4fba4d700137d6c3ef4d8b9e4f'
 ASSETS = {
-    'x86_64': ('x86-64', '6b950e280a57ac7bf4ffdc2e6d9ab9fbc6e037ba4ccebd2aacf441bd5e361fd6'),
-    'aarch64': ('arm64', '2f2080fcd8472aa16961765cbbf337e3ada7da48a1b640018b8fba396f540f94'),
+    'x86_64': ('x86-64', 'ebd03c1b357ce34d4c98ad630fcc7ce77db875a4dba46c935d5223a323bb36c6'),
+    'aarch64': ('arm64', '98c49df6adf5f1b50a43c8b433fae1f5d29f5558f6e9f47c99605bbff9e47ec6'),
 }
 NG_SHA = '7ca61afc444f0b44d2f005506dde16cb43e74dae4b1e045323b291b8db1c3d5d'
 SOURCE_SHA = 'cba0c355f2d66bb902e5f88ae8dccdd2955778f89482037cf347739e69e25f2b'

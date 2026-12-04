@@ -5,6 +5,9 @@ ends (see `CLAUDE.md`). No real game names (Title IDs only), no personal data.
 
 ## >RESUME HERE
 
+Done 2026-12-04: ampr-emu-ng -> b2be90d (main after v0.5.1: fd floor in plain mode,
+EMFILE retry); Forge -> v0.6.1 (CLI flags we use unchanged; inspect text not read by us).
+
 Done 2026-12-04: save backups go to `games/ps5-saves` (`PS5LZ4_SAVES=/saves`, host
 `SAVES_DIR`): `lz4-ps5.sh update` adds `docker-compose.saves.yml` once, install.sh
 mounts it; `save_roots()` still lists `state/saves`. Needs the new wrapper on the NAS.
