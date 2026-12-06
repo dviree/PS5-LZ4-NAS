@@ -40,8 +40,8 @@ Originals are kept; a finished copy is never overwritten. One finished output
 per library entry is tracked: to change modes, remove that generated copy using
 the app first, while retaining the original.
 
-The NG modes use the pinned **PS5 Dump Forge 0.6.1 CLI**, install the pinned
-**ampr-emu-ng main (`b2be90d`, main after v0.5.1)** release runtime, and pack all assets except system files.
+The NG modes use the pinned **PS5 Dump Forge 0.6.2 CLI**, install the pinned
+**ampr-emu-ng main (`ae5e1d1`, v0.5.2)** release runtime, and pack all assets except system files.
 Zstd outputs use `-zstd`; LZ4 outputs use `-lz4`. They can be sent to the PS5 or
 wrapped in an exFAT image using the existing actions. Queue resume preserves the
 codec, runtime and level and refuses incompatible unfinished work.
@@ -868,7 +868,7 @@ Mark the result on the web page and share it with the community.
 ## Runtime fixes and Docker update
 
 NG outputs now use ampr-emu-ng `main` at
-`b2be90d70e0fc266345321d6edbaf4914d1c699b` from https://github.com/quer3q/ampr-emu-ng
+`ae5e1d1ec6834a4bdc8daf8f9990292f093db0fb` from https://github.com/quer3q/ampr-emu-ng
 (main after v0.5.0, 22 Nov: errno preserved on successful overlay path hooks, a loose
 save icon handed over as bytes when the save service refuses its path, shared save
 mounts dropped; v0.5.0, 20 Nov: a loose file the index lists but the disk lacks resolves to ENOENT,

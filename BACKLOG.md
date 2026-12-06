@@ -5,6 +5,9 @@ ends (see `CLAUDE.md`). No real game names (Title IDs only), no personal data.
 
 ## >RESUME HERE
 
+Done 2026-12-06: ampr-emu-ng -> ae5e1d1 (v0.5.2, version bump only); Forge -> v0.6.2
+(Workbench, --patch-base, PlayGo chunks; `--to pkg` now defaults to --kraken smallest).
+
 Done 2026-12-04: ampr-emu-ng -> b2be90d (main after v0.5.1: fd floor in plain mode,
 EMFILE retry); Forge -> v0.6.1 (CLI flags we use unchanged; inspect text not read by us).
 
