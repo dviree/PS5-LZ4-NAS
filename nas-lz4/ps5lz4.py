@@ -3882,22 +3882,73 @@ def ps5_ftp_delete(path: str) -> dict:
     return {"deleted": path, **count, **({"home_screen": untile(tid)} if tid else {})}
 
 
-def ps5_uninstall(tid: str) -> str:
-    """Uninstall an installed app (a PS4 game in /user/app) through pkg-receiver."""
+def ps5_uninstall(tid: str, what: str = "game", label: str = "") -> str:
+    """Uninstall through pkg-receiver: the whole game ("game", an app in
+    /user/app), only its update ("patch", back to the game's own version)
+    or one DLC ("dlc", its folder name in /user/addcont/<tid>). Saves stay."""
+    import urllib.parse
     import urllib.request
     tid = tid.upper()
     if not re.fullmatch(r"CUSA\d{5}|PPSA\d{5}", tid):
         raise ValueError("bad Title ID")
+    if what == "game":
+        route, need = f"/api/uninstall?tid={tid}", "6"
+    elif what == "patch":
+        route, need = f"/api/uninstall-patch?tid={tid}", "10"
+    elif what == "dlc":
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,36}", label or ""):
+            raise ValueError("bad DLC label")
+        route, need = f"/api/uninstall-addcont?tid={tid}&label={urllib.parse.quote(label)}", "10"
+    else:
+        raise ValueError("unknown uninstall")
     host = (get_settings().get("ps5_ftp") or "").partition(":")[0]
     try:
-        req = urllib.request.Request(f"http://{host}:{RECV_PORT}/api/uninstall?tid={tid}", data=b"", method="POST")
-        with urllib.request.urlopen(req, timeout=60) as r:
+        req = urllib.request.Request(f"http://{host}:{RECV_PORT}{route}", data=b"", method="POST")
+        with urllib.request.urlopen(req, timeout=120) as r:
             j = json.load(r)
     except Exception as err:
-        raise ValueError(f"pkg-receiver (Glass build 6 or newer) does not answer on the PS5: {err}")
+        raise ValueError(f"pkg-receiver (Glass build {need} or newer) does not answer on the PS5: {err}")
+    if not isinstance(j, dict) or "ok" not in j:
+        raise ValueError(f"pkg-receiver is older than Glass build {need}: restart it on the Remote tab")
     if not j.get("ok"):
         raise ValueError(f"the PS5 refused: {j.get('error') or j.get('rc')}")
     return "uninstalled"
+
+
+def ps5_uninstall_list() -> dict:
+    """The Uninstall tab: every game on the PS5 with its own version, its
+    installed update and its DLC (names from pkg-receiver, else from the
+    packages on the NAS)."""
+    inst = ps5_installed()
+    names, dlc_names = {}, {}
+    try:
+        for p in scan_pkgs():
+            tid = (p.get("title_id") or "").upper()
+            if p.get("category") == "DLC":
+                label = (p.get("content_id") or "").rpartition("-")[2].upper()
+                if label and p.get("name"):
+                    dlc_names[(tid, label)] = p["name"]
+            elif p.get("category") in ("Game", "App") and p.get("name"):
+                names.setdefault(tid, p["name"])
+    except OSError:
+        pass
+    games = []
+    for tid, a in sorted(inst["apps"].items()):
+        if not re.fullmatch(r"(CUSA|PPSA)\d{5}", tid):
+            continue
+        labels = a.get("dlc")
+        if labels is None:
+            labels = sorted((inst.get("dlc") or {}).get(tid, ()))
+        dlc = [{"label": lb, "name": next((n for (t, l), n in dlc_names.items() if t == tid and l in lb.upper()), "")}
+               for lb in labels]
+        patch = bool(a.get("patch")) or bool(a.get("patch_ver"))
+        games.append({"id": tid, "name": a.get("name") or names.get(tid, ""),
+                      "ver": a.get("ver") or "", "base": a.get("base") or "",
+                      "patch": patch, "patch_ver": a.get("patch_ver") or "",
+                      "dlc": dlc, "dlc_known": a.get("dlc") is not None or inst.get("dlc") is not None,
+                      "from": a.get("from") or "pkg-receiver",
+                      "rich": "base" in a})
+    return {"games": games, "sources": inst.get("sources", []), "checked": now()}
 
 
 # Save data backups (idea from P5 Manager): the PS5's save folders, read over
@@ -7177,6 +7228,11 @@ def cmd_ui(args) -> int:
                 return self.send(200, json.dumps(_verify.get(key) or {"state": "none"}).encode())
             if self.path == "/metrics":
                 return self.send(200, metrics_text().encode(), "text/plain; version=0.0.4")
+            if self.path == "/api/ps5/uninstall-list":
+                try:
+                    return self.send(200, json.dumps(ps5_uninstall_list()).encode())
+                except ValueError as err:
+                    return self.send(400, json.dumps({"error": str(err)}).encode())
             if self.path == "/api/pkg/onps5":
                 try:
                     return self.send(200, json.dumps(pkg_ps5_states()).encode())
@@ -7531,7 +7587,8 @@ def cmd_ui(args) -> int:
                     return self.send(400, json.dumps({"error": str(err)}).encode())
             if req.get("action") == "ps5_uninstall":
                 try:
-                    return self.send(200, json.dumps({"result": ps5_uninstall(str(req.get("tid") or ""))}).encode())
+                    return self.send(200, json.dumps({"result": ps5_uninstall(
+                        str(req.get("tid") or ""), str(req.get("what") or "game"), str(req.get("label") or ""))}).encode())
                 except ValueError as err:
                     return self.send(400, json.dumps({"error": str(err)}).encode())
             if req.get("action") == "ftp_delete":

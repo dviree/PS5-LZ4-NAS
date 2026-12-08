@@ -24,7 +24,8 @@ removed on 2026-11-10. Its PS5 engine/app code is pruned from `ps5lz4.py` and th
   (`cmd_ui` → class `H`, port 5921) and catalog server (port 9898).
 - `ui.html`: the whole page (vanilla JS; not indexed by Trail). Tabs: My games
   (sub-tabs Folder/exFAT · LZ4 · Zstd), Activity, PS5 games, PKG installer,
-  PS4 games, ShadowMount, Saves, PS5 Upload, Game reports (quer3q's ampr-emu-ng reports, `/api/ng-reports`),
+  PS4 games, ShadowMount, Saves, Uninstall (update / DLC / game per title,
+  `/api/ps5/uninstall-list`, `ps5_uninstall(tid, what, label)`), PS5 Upload, Game reports (quer3q's ampr-emu-ng reports, `/api/ng-reports`),
   Remote, FTP. Header:
   Check all, Full re-check (no Compress all / Repair buttons; CLI only).
 - `Dockerfile`: stage `ng-runtime` builds ampr-emu-ng (quer3q main as is, no
@@ -66,7 +67,8 @@ removed on 2026-11-10. Its PS5 engine/app code is pruned from `ps5lz4.py` and th
 - Estimates: `estimate_game` (`/api/estimate`), `pack_speeds`.
 - Page data: `dashboard_data` (`/api/dashboard`: `games` rows for originals,
   `copies` one per packed folder, `pkgs`, …), `game_detail`.
-- PS5 side: FTP (`ps5_ftp_*`), pkg-receiver (`receiver_*`, port 12800),
+- PS5 side: FTP (`ps5_ftp_*`), pkg-receiver (`receiver_*`, port 12800; Glass build 10:
+  `/api/installed` adds name/base/patch_ver/dlc, POST `/api/uninstall-patch`, `/api/uninstall-addcont`),
   Forge console ELF (`forge_ps5_elf`/`forge_ps5_install`: verified v0.6.2,
   Payload Manager or elfldr, console UI on port 8095),
   ShadowMountPlus via receiver (`smp`, `launch_check`), packages

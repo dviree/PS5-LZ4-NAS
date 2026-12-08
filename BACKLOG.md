@@ -5,6 +5,12 @@ ends (see `CLAUDE.md`). No real game names (Title IDs only), no personal data.
 
 ## >RESUME HERE
 
+Done 2026-12-08: Uninstall tab (uninstall update / DLC (checkbox picker) / game; saves stay).
+pkg-receiver glass.10 adds `/api/uninstall-patch` (dlsym `sceAppInstUtilAppUnInstallPat`,
+then `...Patch`) and `/api/uninstall-addcont` (`sceAppInstUtilAppUnInstallAddcont(tid, label)`).
+OPEN: the names and arguments are guesses (not documented); verified on the NAS only, not yet
+tried on the PS5. If the PS5 refuses, the answer's `fn`/`rc` say which call failed.
+
 Done 2026-12-06: ampr-emu-ng -> ae5e1d1 (v0.5.2, version bump only); Forge -> v0.6.2
 (Workbench, --patch-base, PlayGo chunks; `--to pkg` now defaults to --kraken smallest).
 

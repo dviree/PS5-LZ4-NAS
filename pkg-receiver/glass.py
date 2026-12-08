@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REV = "glass.9"  # build suffix; bump it on every change so the NAS restarts the receiver
+REV = "glass.10"  # build suffix; bump it on every change so the NAS restarts the receiver
 
 
 def c_lines(css: str) -> str:
@@ -80,6 +80,10 @@ def main() -> None:
                         "\t\tinstalled_api(fd);\n"
                         '\t} else if (!strcmp(method, "GET") &&\n\t           !strncmp(path, "/api/df", 7)) {\n'
                         "\t\tdf_api(fd, path);\n"
+                        '\t} else if (!strcmp(method, "POST") &&\n\t           !strncmp(path, "/api/uninstall-patch", 20)) {\n'
+                        "\t\tuninstall_patch_api(fd, path);\n"
+                        '\t} else if (!strcmp(method, "POST") &&\n\t           !strncmp(path, "/api/uninstall-addcont", 22)) {\n'
+                        "\t\tuninstall_addcont_api(fd, path);\n"
                         '\t} else if (!strcmp(method, "POST") &&\n\t           !strncmp(path, "/api/uninstall", 14)) {\n'
                         "\t\tuninstall_api(fd, path);\n"
                         '\t} else if (!strcmp(method, "POST") &&\n\t           !strncmp(path, "/api/smp?", 9)) {\n'

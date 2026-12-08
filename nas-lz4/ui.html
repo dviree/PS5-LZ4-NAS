@@ -123,6 +123,7 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:0;background:var(--
 .cm{font-size:12px;margin-top:2px}.kind{font-weight:600}
 .csec{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0}
 .rowbtns{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+#un-list td.c-btn{width:190px}
 .aprres:not(:empty){margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--chip);box-shadow:var(--inset);font-size:13px}.aprres div+div{margin-top:8px}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:14px 0;clear:both}.pair .csec{margin:0}
 .pair .csec .kv{grid-template-columns:minmax(80px,auto) 1fr}
@@ -251,6 +252,7 @@ button.two small{font-size:11px;font-weight:500;opacity:.88;line-height:1.25;whi
   <button id="t-ps4" onclick="tab('ps4')">PS4 games</button>
   <button id="t-smp" onclick="tab('smp')">ShadowMount</button>
   <button id="t-sav" onclick="tab('sav')">Saves</button>
+  <button id="t-un" onclick="tab('un')">Uninstall</button>
   <button id="t-up" onclick="tab('up')">PS5 Upload</button>
   <button id="t-comm" onclick="tab('comm')">Game reports</button>
   <button id="t-ps5" onclick="tab('ps5')">Remote</button>
@@ -538,6 +540,21 @@ button.two small{font-size:11px;font-weight:500;opacity:.88;line-height:1.25;whi
     restoring to another console or user may not work.</div>
     <div class="why" id="sav-job"></div>
     <div id="sav-list"></div>
+  </div>
+</main>
+<main id="p-un" hidden>
+  <div class="card">
+    <h2 style="margin:0 0 6px">Uninstall <span class="mut" style="font-size:14px;font-weight:400">· games, updates and DLC installed on the PS5</span></h2>
+    <div class="mut">Read from the PS5 over pkg-receiver and FTP. <b>Uninstall update</b> takes the game back to the version it was installed at;
+    <b>Uninstall DLC</b> removes the add-ons you pick; <b>Uninstall game</b> removes the game, its update and its DLC. Saves always stay. Close the game first.
+    Updates and DLC need pkg-receiver Glass build 10 or newer (restart it on the Remote tab).</div>
+    <div class="filters" style="margin-top:12px">
+      <input id="un-q" type="search" placeholder="Search name or Title ID" oninput="renderUn()">
+      <select id="un-f" onchange="renderUn()"><option value="">Everything</option><option value="patch">With an update</option><option value="dlc">With DLC</option></select>
+      <button class="ghost" onclick="loadUn()">↻ Check PS5</button>
+    </div>
+    <div class="mut" id="un-sub"></div>
+    <div class="scroll"><table class="pkglist" id="un-list"></table></div>
   </div>
 </main>
 <main id="p-comm" hidden>
@@ -1953,6 +1970,75 @@ async function pgUninstall(tid, name) {
   alert(r.ok ? `${name} uninstalled.` : 'Not uninstalled: ' + (j.error || r.status));
   if (r.ok) loadPg();
 }
+let unData = null, unPick = '';
+async function loadUn() {
+  const sub = document.getElementById('un-sub');
+  sub.textContent = 'Checking the PS5…';
+  try {
+    const r = await fetch('/api/ps5/uninstall-list', {cache: 'no-store'}), j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    unData = j;
+  } catch (e) { sub.textContent = 'Could not read the PS5: ' + e.message; return; }
+  renderUn();
+}
+function unVer(v) { return v ? 'v' + v : ''; }
+function renderUn() {
+  const el = document.getElementById('un-list'), sub = document.getElementById('un-sub');
+  if (!unData) return;
+  const q = document.getElementById('un-q').value.trim().toLowerCase(), f = document.getElementById('un-f').value;
+  const all = unData.games || [];
+  const rows = all.filter(g => (!q || (g.name + ' ' + g.id).toLowerCase().includes(q)) &&
+    (f !== 'patch' || g.patch) && (f !== 'dlc' || g.dlc.length));
+  sub.textContent = `${all.length} games on the PS5 · ${all.filter(g => g.patch).length} with an update · ${all.filter(g => g.dlc.length).length} with DLC` +
+    ` · from ${(unData.sources || []).join(', ')} · checked ${ago(unData.checked)}` +
+    (all.some(g => g.from === 'pkg-receiver' && !g.rich) ? ' · pkg-receiver is older than Glass build 10: update versions and names are missing until you restart it on the Remote tab' : '');
+  if (!rows.length) { el.innerHTML = `<tbody><tr><td class="mut">${all.length ? 'Nothing matches.' : 'No games found on the PS5.'}</td></tr></tbody>`; return; }
+  el.innerHTML = '<thead><tr><th>Game</th><th>On the PS5</th><th></th></tr></thead><tbody>' + rows.map(g => {
+    const name = g.name || g.id, ps4 = g.id.startsWith('CUSA') ? ' (PS4)' : '';
+    const upd = g.patch ? `<div>Update <b>${esc(unVer(g.patch_ver || g.ver) || 'installed')}</b>${g.base ? ` <span class="mut">(base ${esc(unVer(g.base))})</span>` : ''}</div>`
+      : `<div class="mut">No update installed${g.ver ? ' (' + esc(unVer(g.ver)) + ')' : ''}</div>`;
+    const dlc = !g.dlc_known ? '<div class="mut">DLC unknown</div>' : g.dlc.length ? `<div>${g.dlc.length} DLC</div>` : '<div class="mut">No DLC</div>';
+    const btns = (g.patch ? `<button class="sm" onclick="unPatch('${esc(g.id)}')">↩ Uninstall update</button>` : '') +
+      (g.dlc.length ? `<button class="sm" onclick="unToggle('${esc(g.id)}')" aria-expanded="${unPick === g.id}">Uninstall DLC ▾</button>` : '') +
+      `<button class="sm danger" onclick="unGame('${esc(g.id)}')">🗑 Uninstall game</button>`;
+    const pick = unPick === g.id ? `<tr><td colspan="3"><div class="card" style="margin:4px 0;padding:12px"><b>Uninstall DLC — ${esc(name)}</b>` +
+      g.dlc.map((d, i) => `<label style="display:block;margin-top:${i ? 0 : 8}px"><input type="checkbox" class="un-dlc" value="${esc(d.label)}" style="width:auto;min-width:0" onchange="unCount()"> ${esc(d.name ? d.name + ' · ' : '')}<span class="mut">${esc(d.label)}</span></label>`).join('') +
+      `<div class="filters" style="margin-top:8px"><button class="sm danger" id="un-go" disabled onclick="unDlc('${esc(g.id)}')">Uninstall 0 DLC</button><button class="sm ghost" onclick="unToggle('')">Cancel</button></div></div></td></tr>` : '';
+    return `<tr><td class="c-game"><span class="gname">${esc(name + ps4)}</span><div class="why">${esc(g.id)}${g.from && g.from !== 'pkg-receiver' ? ' · ' + esc(g.from) : ''}</div></td>` +
+      `<td>${upd}${dlc}</td><td class="c-btn"><div class="rowbtns">${btns}</div></td></tr>` + pick;
+  }).join('') + '</tbody>';
+}
+function unGameOf(tid) { return (unData.games || []).find(g => g.id === tid) || {id: tid, name: '', dlc: []}; }
+function unToggle(tid) { unPick = unPick === tid ? '' : tid; renderUn(); }
+function unCount() {
+  const n = document.querySelectorAll('.un-dlc:checked').length, b = document.getElementById('un-go');
+  b.textContent = `Uninstall ${n} DLC`; b.disabled = !n;
+}
+async function unCall(tid, what, label) {
+  const r = await fetch('/api/action', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'ps5_uninstall', tid, what, label})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.status);
+}
+async function unPatch(tid) {
+  const g = unGameOf(tid), name = g.name || tid;
+  if (!confirm(`Uninstall the update of ${name} (${tid})?\n\nThe game goes back to ${g.base ? 'v' + g.base : 'the version it was installed at'}. Its DLC and saves stay. Close the game first.`)) return;
+  try { await unCall(tid, 'patch'); alert(`The update of ${name} was uninstalled.`); } catch (e) { alert('Not uninstalled: ' + e.message); }
+  loadUn();
+}
+async function unDlc(tid) {
+  const g = unGameOf(tid), name = g.name || tid, labels = [...document.querySelectorAll('.un-dlc:checked')].map(x => x.value);
+  if (!labels.length || !confirm(`Uninstall ${labels.length} DLC of ${name} (${tid})?\n\n${labels.join('\n')}\n\nThe game, its update and saves stay. Close the game first.`)) return;
+  const bad = [];
+  for (const lb of labels) { try { await unCall(tid, 'dlc', lb); } catch (e) { bad.push(lb + ': ' + e.message); } }
+  alert(bad.length ? `${labels.length - bad.length} of ${labels.length} DLC uninstalled.\n\n${bad.join('\n')}` : `${labels.length} DLC uninstalled.`);
+  unPick = ''; loadUn();
+}
+async function unGame(tid) {
+  const g = unGameOf(tid), name = g.name || tid;
+  if (!confirm(`Uninstall ${name} (${tid}) from the PS5?\n\nThe game, its update and its DLC go away, as with Delete on the PS5 itself. Saves stay.`)) return;
+  try { await unCall(tid, 'game'); alert(`${name} uninstalled.`); } catch (e) { alert('Not uninstalled: ' + e.message); }
+  loadUn();
+}
 function copyText(t, btn) {
   // navigator.clipboard needs https; the page is plain http on the LAN, so fall back to a hidden textarea.
   const done = () => { if (btn) { btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = 'Copy', 1500); } };
@@ -2250,7 +2336,7 @@ async function ps5Copies(tid) {
 }
 let comm = null;
 function tab(t) {
-  for (const k of ['mine', 'act', 'pg', 'pkg', 'ps4', 'smp', 'sav', 'up', 'ps5', 'comm', 'ftp']) {
+  for (const k of ['mine', 'act', 'pg', 'pkg', 'ps4', 'smp', 'sav', 'un', 'up', 'ps5', 'comm', 'ftp']) {
     document.getElementById('p-' + k).hidden = t !== k;
     document.getElementById('t-' + k).classList.toggle('on', t === k);
   }
@@ -2259,6 +2345,7 @@ function tab(t) {
   if (t === 'zstd') renderZstd();
   if (t === 'smp') loadSmp();
   if (t === 'sav') loadSav();
+  if (t === 'un' && !unData) loadUn();
   if (t === 'up') loadUp();
   if (t === 'act') setTimeout(loadPkgAct, 0);
   if (t === 'pg' && !pgData) loadPg();
