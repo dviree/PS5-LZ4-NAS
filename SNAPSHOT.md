@@ -30,7 +30,7 @@ removed on 2026-11-10. Its PS5 engine/app code is pruned from `ps5lz4.py` and th
   Check all, Full re-check (no Compress all / Repair buttons; CLI only).
 - `Dockerfile`: stage `ng-runtime` builds ampr-emu-ng (quer3q main as is, no
   patch), `forge`
-  installs PS5 Dump Forge (`install-forge.py`, pinned bare CLI v0.6.2 + SHA-256), final image
+  installs PS5 Dump Forge (`install-forge.py`, pinned bare CLI v0.6.4 + SHA-256), final image
   adds `lz4`, `zstd`, `unrar`, MkPFS.
 - `install.sh` (first install, writes compose), `lz4-ps5.sh` (`update`,
   `update --force`, wrapper for CLI commands in the container).
@@ -69,7 +69,7 @@ removed on 2026-11-10. Its PS5 engine/app code is pruned from `ps5lz4.py` and th
   `copies` one per packed folder, `pkgs`, …), `game_detail`.
 - PS5 side: FTP (`ps5_ftp_*`), pkg-receiver (`receiver_*`, port 12800; Glass build 10:
   `/api/installed` adds name/base/patch_ver/dlc, POST `/api/uninstall-patch`, `/api/uninstall-addcont`),
-  Forge console ELF (`forge_ps5_elf`/`forge_ps5_install`: verified v0.6.2,
+  Forge console ELF (`forge_ps5_elf`/`forge_ps5_install`: verified v0.6.4,
   Payload Manager or elfldr, console UI on port 8095),
   ShadowMountPlus via receiver (`smp`, `launch_check`), packages
   (`scan_pkgs`, `pkg_install*`, `ps5_installed`, `pkg_on_ps5`).
@@ -85,7 +85,7 @@ removed on 2026-11-10. Its PS5 engine/app code is pruned from `ps5lz4.py` and th
 
 ## Upstreams and pins
 
-- quer3q/ampr-emu-ng main (pin `NG_COMMIT` in Dockerfile, `ae5e1d1` v0.5.2,
+- quer3q/ampr-emu-ng main (pin `NG_COMMIT` in Dockerfile, `97ccaf5` v0.5.3,
   including PR #51 fd read priority for issue #37, on-demand index reads and
   exact-size pack reads; kernel AIO built in).
 - quer3q/ps5-dump-forge releases (pin in `install-forge.py`).

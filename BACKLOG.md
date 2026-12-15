@@ -5,6 +5,9 @@ ends (see `CLAUDE.md`). No real game names (Title IDs only), no personal data.
 
 ## >RESUME HERE
 
+Done 2026-12-15: ampr-emu-ng -> 97ccaf5 (v0.5.3: read-failure trace, read-only indexed loose
+files on a read-only /app0); Forge -> v0.6.4 (pkg/metadata fixes; CLI flags we use unchanged).
+
 Done 2026-12-08: Uninstall tab (uninstall update / DLC (checkbox picker) / game; saves stay).
 pkg-receiver glass.10 adds `/api/uninstall-patch` (dlsym `sceAppInstUtilAppUnInstallPat`,
 then `...Patch`) and `/api/uninstall-addcont` (`sceAppInstUtilAppUnInstallAddcont(tid, label)`).
