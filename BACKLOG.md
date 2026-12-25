@@ -5,6 +5,13 @@ ends (see `CLAUDE.md`). No real game names (Title IDs only), no personal data.
 
 ## >RESUME HERE
 
+Done 2026-12-25: the ShadowMount tab and every `smp()` call work with quer3q's Kraken Mount
+(v0.6.3; it answers ShadowMount+'s API v1 subset on port 8097: version, games, games/info, scan,
+manual/add|remove, games/uninstall, games/fakelib). Move, Unmount, Hide, storage jobs and the logs are
+ShadowMountPlus only and hidden or refused with Kraken Mount. Verified on the NAS with fake servers;
+not yet tried with Kraken Mount on the PS5.
+OPEN: quer3q has ampr-emu-ng 135c24e and Forge 0.7.2 (not moved yet; Forge 0.7 needs a CLI review).
+
 Done 2026-12-25: PKG installs go through the PS5Upload installer daemon (dviree/ps5uploadNAS
 `a81ea28`, payload/installer 1.6.5, GPL-3.0) in mode Auto (fallback pkg-receiver). Verified on the
 NAS (fake daemon tests, ELF SHA-256 matches); not yet tried on the PS5.

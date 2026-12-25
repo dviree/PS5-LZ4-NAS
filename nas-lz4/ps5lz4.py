@@ -4184,14 +4184,59 @@ def ps5_notify(text: str, wait: bool = False) -> None:
         t.join(5)
 
 
+KRAKEN_PORT = int(os.environ.get("PS5LZ4_KRAKEN_PORT", "8097"))
+# Which mounter answered last: "kraken" (quer3q's Kraken Mount, which answers the
+# ShadowMount+ API v1 subset on its port 8097) or "smp" (ShadowMountPlus through
+# pkg-receiver); "missed" is when Kraken Mount last did not answer.
+_smp_via = {"who": "", "missed": 0.0}
+
+
+def kraken_v1(host: str, route: str, body: dict | None, timeout: float) -> dict | None:
+    """POST to Kraken Mount's ShadowMount+ API; None when nothing answers on its port."""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(f"http://{host}:{KRAKEN_PORT}{route}", data=json.dumps(body or {}).encode(),
+                                 method="POST", headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            raw = r.read()
+    except urllib.error.HTTPError as err:
+        raw = err.read()
+    except (urllib.error.URLError, OSError):
+        return None
+    try:
+        j = json.loads(raw.decode("utf-8", "replace") or "{}")
+    except ValueError:
+        return None  # something else on that port
+    return j if isinstance(j, dict) else None
+
+
+def smp_who() -> str:
+    """The mounter the ShadowMount calls reach: "Kraken Mount", "ShadowMountPlus" or ""."""
+    return {"kraken": "Kraken Mount", "smp": "ShadowMountPlus"}.get(_smp_via["who"], "")
+
+
 def smp(route: str, body: dict | None = None, timeout: float = 30) -> dict:
-    """ShadowMountPlus's API (on the PS5 at 127.0.0.1:10101), through
-    pkg-receiver's Glass build (7 or newer). Raises ValueError with SMP's error."""
+    """ShadowMountPlus's API: Kraken Mount's copy of it on port 8097 when that
+    answers, else ShadowMountPlus (127.0.0.1:10101 on the PS5) through
+    pkg-receiver's Glass build (7 or newer). Raises ValueError with the error."""
     import urllib.error
     import urllib.request
     host = (get_settings().get("ps5_ftp") or "").partition(":")[0]
     if not host:
         raise ValueError("set the PS5 address first")
+    if _smp_via["who"] == "kraken" or time.time() - _smp_via["missed"] > 60:
+        j = kraken_v1(host, route, body, min(timeout, 30) if _smp_via["who"] == "kraken" else 3)
+        if j is not None and ("status" in j or "kraken_mount_version" in j):
+            _smp_via["who"] = "kraken"
+            if j.get("status"):
+                if j.get("error") == "unknown route":
+                    raise ValueError("Kraken Mount does not offer this (only ShadowMountPlus does)")
+                raise ValueError(f"Kraken Mount: {j.get('error') or j.get('status')}")
+            return j
+        _smp_via["missed"] = time.time()
+        if _smp_via["who"] == "kraken":
+            _smp_via["who"] = ""
     req = urllib.request.Request(f"http://{host}:{RECV_PORT}/api/smp?route={route}",
                                  data=json.dumps(body or {}).encode(), method="POST",
                                  headers={"Content-Type": "application/json"})
@@ -4199,11 +4244,13 @@ def smp(route: str, body: dict | None = None, timeout: float = 30) -> dict:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             raw = r.read()
     except (urllib.error.URLError, OSError) as err:
-        raise ValueError(f"pkg-receiver (Glass build 7 or newer) does not answer on the PS5: {err}")
+        raise ValueError(f"neither Kraken Mount (port {KRAKEN_PORT}) nor pkg-receiver (Glass build 7 or newer, "
+                         f"for ShadowMountPlus) answers on the PS5: {err}")
     try:
         j = json.loads(raw.decode("utf-8", "replace"))
     except ValueError:
         raise ValueError("pkg-receiver is too old for ShadowMount (install the newest ELF)")
+    _smp_via["who"] = "smp"
     if j.get("status"):
         raise ValueError(f"ShadowMountPlus: {j.get('error') or j.get('status')}"
                          + (f" ({j['error_reason']})" if j.get("error_reason") else ""))
@@ -7473,8 +7520,10 @@ def cmd_ui(args) -> int:
                     return self.send(404, json.dumps({"error": str(err)}).encode())
             if self.path == "/api/smp/games":
                 try:
+                    ver = smp("/api/v1/version")
                     return self.send(200, json.dumps({**smp("/api/v1/games", {"include_size": False}),
-                                                      "version": smp("/api/v1/version").get("shadowmount_version")}).encode())
+                                                      "version": ver.get("shadowmount_version") or ver.get("kraken_mount_version"),
+                                                      "mounter": smp_who(), "kraken_port": KRAKEN_PORT}).encode())
                 except ValueError as err:
                     return self.send(400, json.dumps({"error": str(err)}).encode())
             if self.path in ("/api/smp/storage", "/api/smp/job"):

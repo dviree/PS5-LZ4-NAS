@@ -2142,7 +2142,7 @@ async function savDelete(backup) {
 let smpData = null;
 async function loadSmp() {
   const el = document.getElementById('smp-list');
-  el.innerHTML = '<div class="mut">Asking ShadowMountPlus…</div>';
+  el.innerHTML = '<div class="mut">Asking Kraken Mount or ShadowMountPlus…</div>';
   try {
     const r = await fetch('/api/smp/games', {cache: 'no-store'}), j = await r.json();
     if (!r.ok) { el.innerHTML = `<div class="bad">${esc(j.error || r.status)}</div>`; return; }
@@ -2152,10 +2152,19 @@ async function loadSmp() {
 function renderSmp() {
   if (!smpData) return;
   const q = document.getElementById('smp-q').value.trim().toLowerCase();
-  (smpData.games || []).forEach(g => { g.nice = niceName(g.title_name, g.title_id, g.path); });
+  const kraken = smpData.mounter === 'Kraken Mount';
+  (smpData.games || []).forEach(g => {
+    // Kraken Mount answers ShadowMountPlus's API with its own fields: name, no platform, source_type "installed".
+    g.title_name = g.title_name || g.name;
+    g.platform = g.platform || (/^CUSA/.test(g.title_id || '') ? 'ps4' : 'ps5');
+    if (g.source_type === 'installed') { g.installed_pkg = true; g.can_uninstall = false; }
+    g.nice = niceName(g.title_name, g.title_id, g.path);
+  });
   const gs = (smpData.games || []).filter(g => !q || (g.nice + ' ' + g.title_id).toLowerCase().includes(q))
     .sort((a, b) => (a.nice || '').localeCompare(b.nice || ''));
-  document.getElementById('smp-count').textContent = `${(smpData.games || []).length} games in ShadowMountPlus ${smpData.version || ''}.`;
+  const host = ((data && data.settings && data.settings.ps5_ftp) || '').split(':')[0];
+  document.getElementById('smp-count').innerHTML = `${(smpData.games || []).length} games in ${esc(smpData.mounter || 'ShadowMountPlus')} ${esc(smpData.version || '')}.` +
+    (kraken && host ? ` <a href="http://${esc(host)}:${smpData.kraken_port || 8097}/" target="_blank" rel="noopener">Open Kraken Mount</a>` : '');
   document.getElementById('smp-list').innerHTML = gs.length ? gs.map(g => `<div class="pg">
       <img class="pg-ico${g.platform === 'ps4' ? ' ps4' : ''}" alt="" loading="lazy" src="/api/smp/icon?tid=${encodeURIComponent(g.title_id)}" onerror="this.outerHTML='<div class=&quot;pg-ico fi&quot;>🎮</div>'">
       <div class="pg-body">
@@ -2170,11 +2179,11 @@ function renderSmp() {
         </div>
         <div class="why" title="${esc(g.path || '')}">${esc(g.path || '')}</div>
         <div class="pg-acts">
-          ${g.mounted ? `<button class="sm" data-t="${esc(g.title_id)}" onclick="smpAct('smp_unmount', this.dataset.t, '', 'Unmount it now?')">Unmount</button>` : ''}
-          ${g.source_available !== false && g.path && !g.installed_pkg ? `<button class="sm" data-t="${esc(g.title_id)}" data-p="${esc(g.path)}" data-n="${esc(g.nice)}" onclick="smpMovePick(this, this.dataset.t, this.dataset.p, this.dataset.n)">Move…</button>` : ''}
+          ${g.mounted && !kraken ? `<button class="sm" data-t="${esc(g.title_id)}" onclick="smpAct('smp_unmount', this.dataset.t, '', 'Unmount it now?')">Unmount</button>` : ''}
+          ${!kraken && g.source_available !== false && g.path && !g.installed_pkg ? `<button class="sm" data-t="${esc(g.title_id)}" data-p="${esc(g.path)}" data-n="${esc(g.nice)}" onclick="smpMovePick(this, this.dataset.t, this.dataset.p, this.dataset.n)">Move…</button>` : ''}
           <span class="sp"></span>
-          ${g.installed && g.can_uninstall !== false ? `<button class="sm" data-t="${esc(g.title_id)}" data-n="${esc(g.nice)}" onclick="smpAct('smp_uninstall', this.dataset.t, '', 'Take ' + this.dataset.n + ' off the home screen?\n\nIts files stay; the next ShadowMountPlus scan puts it back (use Hide to keep it off).')">Remove from home screen</button>` : ''}
-          ${g.installed && g.can_uninstall !== false && g.path && !g.path.split('/').pop().startsWith('.') ? `<button class="sm" data-t="${esc(g.title_id)}" data-p="${esc(g.path)}" data-n="${esc(g.nice)}" onclick="smpAct('smp_hide', this.dataset.t, this.dataset.p, 'Hide ' + this.dataset.n + '?\n\nThe tile goes off the home screen and its source is renamed with a leading dot, so scans skip it. Nothing is deleted.')">Hide</button>` : ''}
+          ${g.installed && g.can_uninstall !== false ? `<button class="sm" data-t="${esc(g.title_id)}" data-n="${esc(g.nice)}" onclick="smpAct('smp_uninstall', this.dataset.t, '', 'Take ' + this.dataset.n + ' off the home screen?\n\n' + (${kraken} ? 'Its files stay; Kraken Mount adds the folder to its excluded paths so it stays off (undo under Settings > Scan rules in Kraken Mount).' : 'Its files stay; the next ShadowMountPlus scan puts it back (use Hide to keep it off).'))">Remove from home screen</button>` : ''}
+          ${!kraken && g.installed && g.can_uninstall !== false && g.path && !g.path.split('/').pop().startsWith('.') ? `<button class="sm" data-t="${esc(g.title_id)}" data-p="${esc(g.path)}" data-n="${esc(g.nice)}" onclick="smpAct('smp_hide', this.dataset.t, this.dataset.p, 'Hide ' + this.dataset.n + '?\n\nThe tile goes off the home screen and its source is renamed with a leading dot, so scans skip it. Nothing is deleted.')">Hide</button>` : ''}
           ${g.path && !g.installed_pkg && g.source_available !== false ? `<button class="sm danger" data-t="${esc(g.title_id)}" data-p="${esc(g.path)}" data-n="${esc(g.nice)}" onclick="smpAct('smp_delete', this.dataset.t, this.dataset.p, 'Delete ' + this.dataset.n + ' from the PS5?\n\n' + this.dataset.p + '\n\nIt is unmounted, taken off the home screen and its files are deleted. A copy on the NAS stays. This can\'t be undone.')">🗑 Delete</button>` : ''}
         </div>
       </div></div>`).join('') : '<div class="mut">No games.</div>';
