@@ -5,6 +5,14 @@ ends (see `CLAUDE.md`). No real game names (Title IDs only), no personal data.
 
 ## >RESUME HERE
 
+Done 2026-12-25: PKG installs go through the PS5Upload installer daemon (dviree/ps5uploadNAS
+`a81ea28`, payload/installer 1.6.5, GPL-3.0) in mode Auto (fallback pkg-receiver). Verified on the
+NAS (fake daemon tests, ELF SHA-256 matches); not yet tried on the PS5.
+Found there: ps5uploadNAS calls `sceAppInstUtilAppUnInstallPat(tid)` and
+`sceAppInstUtilAppUnInstallAddcont(tid, label)` (tested by them on FW 12.60), the same as the
+Uninstall tab, but with the process authid swapped to ShellCore around the call. If pkg-receiver's
+calls are refused on the PS5, add that swap (or move uninstall to the installer side).
+
 Done 2026-12-15: ampr-emu-ng -> 97ccaf5 (v0.5.3: read-failure trace, read-only indexed loose
 files on a read-only /app0); Forge -> v0.6.4 (pkg/metadata fixes; CLI flags we use unchanged).
 

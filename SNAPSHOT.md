@@ -67,7 +67,10 @@ removed on 2026-11-10. Its PS5 engine/app code is pruned from `ps5lz4.py` and th
 - Estimates: `estimate_game` (`/api/estimate`), `pack_speeds`.
 - Page data: `dashboard_data` (`/api/dashboard`: `games` rows for originals,
   `copies` one per packed folder, `pkgs`, …), `game_detail`.
-- PS5 side: FTP (`ps5_ftp_*`), pkg-receiver (`receiver_*`, port 12800; Glass build 10:
+- PS5 side: PS5Upload installer daemon (`installer_*`, `inst_*`, port 9115, JSON lines; ELF pinned
+  by commit + SHA-256 from dviree/ps5uploadNAS, sent to the ELF loader; `pkg_install_now` queues to it
+  in mode auto/ps5upload, else pkg-receiver; `/api/installer`, Remote tab "Package installer"),
+  FTP (`ps5_ftp_*`), pkg-receiver (`receiver_*`, port 12800; Glass build 10:
   `/api/installed` adds name/base/patch_ver/dlc, POST `/api/uninstall-patch`, `/api/uninstall-addcont`),
   Forge console ELF (`forge_ps5_elf`/`forge_ps5_install`: verified v0.6.4,
   Payload Manager or elfldr, console UI on port 8095),

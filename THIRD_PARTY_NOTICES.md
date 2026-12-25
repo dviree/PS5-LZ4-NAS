@@ -9,6 +9,10 @@ ps5lz4zstd builds on the projects below, each under its own terms.
   by Drakmor.
 - **[pkg-sender](https://github.com/Loopayeh/pkg-sender)** (MIT): pkg-receiver,
   built here with the Glass theme in `pkg-receiver/`.
+- **[PS5Upload installer](https://github.com/dviree/ps5uploadNAS/tree/a81ea28bba8ae354346b02b12a73417b07f1868a/payload/installer)**
+  (GPL-3.0, from [phantomptr/ps5upload](https://github.com/phantomptr/ps5upload)): not in the image;
+  the NAS downloads `ps5upload-installer.elf` 1.6.5 from that commit (SHA-256 checked) and sends it to
+  the PS5's ELF loader. Its source is next to it at the same commit.
 - **[PSBrew/MkPFS](https://github.com/PSBrew/MkPFS)**: reads exFAT and PFS images.
 - **unrar** (RARLAB, freeware), **lz4** and **zstd** command-line tools in the image.
 - **[ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus)** by Drakmor is

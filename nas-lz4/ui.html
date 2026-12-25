@@ -369,6 +369,20 @@ button.two small{font-size:11px;font-weight:500;opacity:.88;line-height:1.25;whi
       <a class="sm" id="rcv-open" target="_blank" rel="noopener" style="align-self:center">Open its page</a></div>
     <div class="why" id="rcv-msg"></div>
   </div>
+  <div class="card"><h2>Package installer <span class="mut" style="font-weight:500">· PS5Upload installer</span></h2>
+    <div class="mut">The <a id="inst-src" href="https://github.com/dviree/ps5uploadNAS/tree/main/payload/installer" target="_blank" rel="noopener">PS5Upload installer</a>
+    (GPL-3.0, from PS5Upload) is a small payload on port 9115 that installs <code>.pkg</code> games, updates and DLC with the PS5's own installer,
+    the PS5 downloading each one straight from this NAS. The NAS sends it to the ELF loader (port 9021) when it is needed.
+    <b>Auto</b> uses it when it runs or can be started, else pkg-receiver; packages go to it one at a time.</div>
+    <div class="filters"><span class="pill p-no" id="inst-st" style="align-self:center">installer: ?</span>
+      <button class="sm" onclick="instCheck()">Check</button>
+      <button class="two" onclick="instStart()">Start<small>send it to the ELF loader</small></button>
+      <select id="inst-mode" onchange="instMode(this.value)" style="width:auto">
+        <option value="auto">Install with: Auto</option><option value="ps5upload">Install with: PS5Upload installer</option>
+        <option value="pkg-receiver">Install with: pkg-receiver</option></select></div>
+    <div class="why" id="inst-msg"></div>
+    <div id="inst-q"></div>
+  </div>
   <div class="card"><h2>PS5 Dump Forge on the PS5</h2>
     <div class="mut">Pack a game directly on your jailbroken PS5 using
       <a href="https://github.com/quer3q/ps5-dump-forge" target="_blank" rel="noopener">quer3q's PS5 Dump Forge</a>.
@@ -789,7 +803,9 @@ async function pkgInstall(id, name, via) {
       : `Install ${name} on the PS5?\n\nThe PS5 downloads it from this NAS and installs it; follow it in the PS5's notifications / Downloads.`)) return;
   const r = await fetch('/api/action', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'pkg_install', game: id, via})});
   const j = await r.json().catch(() => ({}));
-  alert(r.ok ? `Install of ${name} started on the PS5. Follow it there (Downloads / notifications).` : 'Not started: ' + (j.error || r.status));
+  alert(!r.ok ? 'Not started: ' + (j.error || r.status) : j.via === 'PS5Upload installer'
+    ? `${name} is queued for the PS5Upload installer, which hands it to the PS5 (large packages take a few minutes). Follow it on the Remote tab and in the PS5's Downloads.`
+    : `Install of ${name} started on the PS5. Follow it there (Downloads / notifications).`);
 }
 function pushPkg(id, name) {
   const s = data.settings || {};
@@ -2350,7 +2366,7 @@ function tab(t) {
   if (t === 'act') setTimeout(loadPkgAct, 0);
   if (t === 'pg' && !pgData) loadPg();
   if ((t === 'pkg' || t === 'ps4') && !pkgOnPs5) loadPkgOnPs5();
-  if (t === 'ps5') rcvCheck();
+  if (t === 'ps5') { rcvCheck(); instCheck(); }
   if (t === 'ps5' && !window._drives) { window._drives = 1; loadDrives(); }
   if (t === 'ftp' && !ftpLoaded) ftpGo(ftpPath);
 }
@@ -2478,6 +2494,36 @@ async function rcvCheck() {
   } catch (e) { st.textContent = 'pkg-receiver: ?'; }
 }
 let rcvRunning = false;
+async function instCheck() {
+  const st = document.getElementById('inst-st'), msg = document.getElementById('inst-msg'), q = document.getElementById('inst-q');
+  try {
+    const j = await (await fetch('/api/installer', {cache: 'no-store'})).json();
+    document.getElementById('inst-mode').value = j.mode || 'auto';
+    if (j.source) document.getElementById('inst-src').href = j.source;
+    st.className = 'pill ' + (j.running ? 'p-LZ4' : 'p-no');
+    st.textContent = j.running ? `installer: running ✓ (${j.version}${j.version !== j.want ? ', ' + j.want + ' is pinned' : ''})` : 'installer: not running';
+    msg.className = 'why';
+    msg.textContent = j.running ? `Firmware ${j.fw || '?'} · ${j.state || '?'}${j.escalated === false ? ' · not escalated' : ''}`
+      : (j.mode === 'pkg-receiver' ? 'Not used: packages install with pkg-receiver.' : 'Started by itself with the next install, or press Start.');
+    const rows = (j.queue || []).slice().reverse().slice(0, 10);
+    const lab = {waiting: 'waiting', installing: 'handing to the PS5…', accepted: 'taken by the PS5 ✓', failed: 'failed'};
+    q.innerHTML = rows.length ? '<div class="mut" style="margin-top:8px">Recent installs:</div>' + rows.map(e =>
+      `<div class="why ${e.state === 'failed' ? 'bad' : e.state === 'accepted' ? 'good' : ''}">${esc(e.name)} · ${lab[e.state] || esc(e.state)}${e.error ? ': ' + esc(e.error) : ''}</div>`).join('') : '';
+  } catch (e) { st.textContent = 'installer: ?'; }
+}
+async function instStart() {
+  const msg = document.getElementById('inst-msg');
+  msg.className = 'why'; msg.textContent = 'Starting the installer on the PS5…';
+  const r = await fetch('/api/action', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'installer_start'})});
+  const j = await r.json().catch(() => ({}));
+  msg.className = 'why ' + (r.ok ? 'good' : 'bad');
+  msg.textContent = r.ok ? `Started (${j.started}${j.version ? ', ' + j.version : ''}).` : 'Failed: ' + (j.error || r.status);
+  setTimeout(instCheck, 1500);
+}
+async function instMode(mode) {
+  await fetch('/api/action', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'installer_mode', mode})});
+  instCheck();
+}
 async function rcvHeader() {
   if (rcvRunning) { tab('ps5'); return; }
   const r = await rcvStart();

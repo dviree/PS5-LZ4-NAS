@@ -5414,6 +5414,200 @@ def receiver_autostarter() -> None:
         time.sleep(30)
 
 
+# PS5Upload's installer daemon (GPL-3.0, payload/installer in dviree/ps5uploadNAS,
+# from phantomptr/ps5upload): TCP 9115, JSON lines (hello / install / job / stop).
+# The ELF checked in at INST_COMMIT is built from the source next to it; the NAS
+# downloads exactly that file (SHA-256 checked) and sends it to the ELF loader.
+INST_PORT = int(os.environ.get("PS5LZ4_INST_PORT", "9115"))
+INST_REPO = "dviree/ps5uploadNAS"
+INST_COMMIT = "a81ea28bba8ae354346b02b12a73417b07f1868a"
+INST_VERSION = "1.6.5"
+INST_SHA256 = "6cc34aa757f017fcb26bfb13ee5d39a7b3967d0cd0ba9a8a52e3e4278e5fe504"
+INST_MODE = ENGINE_DIR / "installer-mode.json"  # {"mode": "auto" | "ps5upload" | "pkg-receiver"}
+INST_MODES = ("auto", "ps5upload", "pkg-receiver")
+_inst_queue: list[dict] = []
+_inst_lock = __import__("threading").Lock()
+_inst_wake = __import__("threading").Event()
+_inst_worker = None
+
+
+def installer_mode() -> str:
+    m = str((read_json(INST_MODE, {}) or {}).get("mode") or "auto")
+    return m if m in INST_MODES else "auto"
+
+
+def inst_talk(req: dict, timeout: float = 5) -> dict:
+    """One request to the installer daemon: a JSON line out, a JSON line back.
+    Plain UTF-8 (the daemon reads no \\u escapes)."""
+    import socket
+    host = (get_settings().get("ps5_ftp") or "").partition(":")[0]
+    if not host:
+        raise ValueError("set the PS5 address on the Remote tab first")
+    with socket.create_connection((host, INST_PORT), timeout=5) as sk:
+        sk.settimeout(timeout)
+        sk.sendall(json.dumps(req, ensure_ascii=False, separators=(",", ":")).encode() + b"\n")
+        buf = b""
+        while b"\n" not in buf:
+            chunk = sk.recv(65536)
+            if not chunk:
+                break
+            buf += chunk
+            if len(buf) > 1 << 20:
+                raise ValueError("the installer's answer is too long")
+    try:
+        return json.loads(buf.split(b"\n", 1)[0] or b"{}")
+    except ValueError:
+        raise ValueError(f"the installer answered something else: {buf[:120]!r}")
+
+
+def installer_hello() -> dict | None:
+    try:
+        h = inst_talk({"op": "hello"})
+        return h if h.get("ok") else None
+    except (OSError, ValueError):
+        return None
+
+
+def installer_fetch() -> Path:
+    """ps5upload-installer.elf at INST_COMMIT, cached in state/engine."""
+    import hashlib
+    import urllib.request
+    elf = ENGINE_DIR / f"ps5upload-installer-{INST_VERSION}.elf"
+    if elf.is_file() and hashlib.sha256(elf.read_bytes()).hexdigest() == INST_SHA256:
+        return elf
+    url = f"https://raw.githubusercontent.com/{INST_REPO}/{INST_COMMIT}/payload/installer/ps5upload-installer.elf"
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "ps5-lz4"}), timeout=60) as r:
+        data = r.read(16 << 20)
+    if data[:4] != b"\x7fELF" or hashlib.sha256(data).hexdigest() != INST_SHA256:
+        raise ValueError("the downloaded ps5upload-installer.elf failed its SHA-256 check")
+    ENGINE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = elf.with_suffix(".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(elf)
+    return elf
+
+
+def installer_start(wait: float = 45) -> dict:
+    """Start the installer daemon through the PS5's ELF loader (9021), unless
+    this version already answers; an older one is told to stop first."""
+    import socket
+    h = installer_hello()
+    if h and h.get("version") == INST_VERSION:
+        return {"started": "already running", "version": h.get("version")}
+    host = (get_settings().get("ps5_ftp") or "").partition(":")[0]
+    if not host:
+        raise ValueError("set the PS5 address on the Remote tab first")
+    elf = installer_fetch()
+    if h:
+        try:
+            inst_talk({"op": "stop"})
+        except (OSError, ValueError):
+            pass
+    sent = None
+    for port in ELFLDR_PORTS:
+        try:
+            with socket.create_connection((host, port), timeout=5) as sk:
+                sk.sendall(elf.read_bytes())
+            sent = port
+            break
+        except OSError:
+            continue
+    if sent is None:
+        raise ValueError(f"no ELF loader answers on the PS5 (port {', '.join(map(str, ELFLDR_PORTS))}): "
+                         "run your jailbreak's ELF loader first")
+    end = time.time() + wait
+    while time.time() < end:
+        time.sleep(0.5)
+        h = installer_hello()
+        if h:
+            return {"started": f"ELF loader ({sent})", "version": h.get("version")}
+    raise ValueError(f"sent to the ELF loader ({sent}), but the installer does not answer on port {INST_PORT}")
+
+
+def installer_status() -> dict:
+    h = installer_hello()
+    with _inst_lock:
+        queue = [{k: v for k, v in e.items() if k not in ("req",)} for e in _inst_queue[-30:]]
+    return {"running": bool(h), "version": (h or {}).get("version"), "want": INST_VERSION,
+            "fw": (h or {}).get("fw"), "state": (h or {}).get("state"), "init_rc": (h or {}).get("init_rc"),
+            "escalated": (h or {}).get("escalated"), "mode": installer_mode(), "port": INST_PORT,
+            "source": f"https://github.com/{INST_REPO}/tree/{INST_COMMIT}/payload/installer", "queue": queue}
+
+
+def inst_error(res: dict) -> str:
+    if res.get("code") is not None:
+        return f"the PS5 refused it (0x{int(res['code']) & 0xFFFFFFFF:08X}{': ' + res['hint'] if res.get('hint') else ''})"
+    return {"busy": "another install is running", "not_ready": "the PS5 installer service is not ready",
+            "bad_request": "the installer did not accept the request",
+            "source_unreadable": "the package is not readable on the PS5"}.get(str(res.get("error")), str(res.get("error") or res))
+
+
+def inst_request(info: dict, size: int, src: str, local: bool, icon: str) -> dict:
+    """The install line: name_hint is the kind-only name older daemons read;
+    card_name (under 128 bytes) and icon_url name the Downloads card."""
+    kind = {"Update": "Update", "DLC": "DLC"}.get(info.get("category") or "", "Base")
+    tid = (info.get("title_id") or "").upper()
+    req = {"op": "install", ("path" if local else "url"): src,
+           "name_hint": f"{tid} ({kind})" if tid else (info.get("name") or "package")[:60]}
+    name = (info.get("name") or "").encode()[:127].decode("utf-8", "ignore").strip()
+    if name:
+        req["card_name"] = name
+    if icon.startswith("http://"):
+        req["icon_url"] = icon
+    req["wait_s"] = min(900 + 20 * -(-max(size, 0) // 1_000_000_000), 4 * 3600 - 60)
+    return req
+
+
+def inst_enqueue(pid: str, name: str, req: dict) -> dict:
+    global _inst_worker
+    import threading
+    e = {"id": pid, "name": name, "state": "waiting", "queued": now(), "req": req}
+    with _inst_lock:
+        _inst_queue.append(e)
+        del _inst_queue[:-200]
+        if _inst_worker is None or not _inst_worker.is_alive():
+            _inst_worker = threading.Thread(target=inst_run, daemon=True)
+            _inst_worker.start()
+    _inst_wake.set()
+    return e
+
+
+def inst_run() -> None:
+    """Hand the queued packages to the installer one at a time: its install
+    call answers once the PS5 has taken the package (large ones take minutes)."""
+    while True:
+        with _inst_lock:
+            e = next((x for x in _inst_queue if x["state"] == "waiting"), None)
+            if e:
+                e["state"], e["started"] = "installing", now()
+        if not e:
+            _inst_wake.wait(60)
+            _inst_wake.clear()
+            continue
+        req, err = e["req"], ""
+        for _ in range(30):  # a busy daemon (another client's install): retry for up to 5 minutes
+            try:
+                res = inst_talk(req, timeout=req.get("wait_s", 900) + 60)
+            except (OSError, ValueError) as x:
+                res, err = {}, f"the installer did not answer: {x}"
+                break
+            if res.get("error") == "busy":
+                time.sleep(10)
+                continue
+            err = "" if res.get("ok") else inst_error(res)
+            break
+        with _inst_lock:
+            e["state"], e["finished"] = ("failed", now()) if err else ("accepted", now())
+            e["error"] = err or None
+            e["job"] = res.get("job")
+        if err:
+            pkg_history_add({"kind": "install", "id": e["id"], "name": e["name"], "via": "PS5Upload installer",
+                             "ok": False, "error": err})
+            print(f"[{now()}] install of {e['name']} failed: {err}", flush=True)
+        else:
+            print(f"[{now()}] the PS5 took {e['name']} ({res.get('via')})", flush=True)
+
+
 
 # What the PS5 downloads from this page (packages and images), counted by the
 # byte ranges sent, as pkg-sender-synology's transfer tracker does (MIT): live
@@ -6044,9 +6238,28 @@ def pkg_install_now(pid: str, via: str, page_host: str) -> dict:
         if not page_host and not NAS_URL:
             raise ValueError("unknown address of this page; set PS5LZ4_NAS_URL")
         src = f"{base}/pkgfile/{urllib.parse.quote(pid)}"
+    icon = f"{base}/api/pkg/icon?id={urllib.parse.quote(pid)}" if info.get("icon") and via != "local" else ""
+    mode = installer_mode()
+    if mode != "pkg-receiver":
+        h = installer_hello()
+        if not h:
+            try:
+                h = installer_start()
+            except (OSError, ValueError) as err:
+                if mode == "ps5upload":
+                    raise ValueError(f"the PS5Upload installer is not running and could not be started: {err}")
+                h = None
+        if h:
+            try:
+                size = p.stat().st_size
+            except OSError:
+                size = 0
+            inst_enqueue(pid, info.get("name") or p.name, inst_request(info, size, src, via == "local", icon))
+            print(f"[{now()}] install of {p.name} queued for the PS5Upload installer ({src})", flush=True)
+            return {"queued": True, "source": src, "via": "PS5Upload installer"}
     body = {"type": "direct", "packages": [src], "name": info.get("name") or p.name}
-    if info.get("icon") and via != "local":
-        body["icon_url"] = f"{base}/api/pkg/icon?id={urllib.parse.quote(pid)}"
+    if icon:
+        body["icon_url"] = icon
     host = (get_settings().get("ps5_ftp") or "").partition(":")[0]
     req = urllib.request.Request(f"http://{host}:{RECV_PORT}/api/install", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"}, method="POST")
@@ -6059,7 +6272,7 @@ def pkg_install_now(pid: str, via: str, page_host: str) -> dict:
     if res.get("status") != "success":
         raise ValueError(f"pkg-receiver: {res.get('error') or res}")
     print(f"[{now()}] install of {p.name} queued on the PS5 ({src})", flush=True)
-    return {"queued": True, "source": src}
+    return {"queued": True, "source": src, "via": "pkg-receiver"}
 
 
 class TransferStopped(Exception):
@@ -7302,6 +7515,8 @@ def cmd_ui(args) -> int:
             if self.path == "/api/pkg/activity":
                 return self.send(200, json.dumps({"downloads": dl_snapshot(),
                                                   "history": read_json(PKG_HISTORY, []) or []}).encode())
+            if self.path == "/api/installer":
+                return self.send(200, json.dumps(installer_status()).encode())
             if self.path == "/api/receiver":
                 return self.send(200, json.dumps(receiver_status()).encode())
             if self.path.startswith("/api/pkg/icon?"):
@@ -7478,6 +7693,18 @@ def cmd_ui(args) -> int:
                         write_json(RECV_AUTO, {"on": bool(req.get("on"))})
                         return self.send(200, json.dumps({"auto": receiver_auto_on()}).encode())
                     return self.send(200, json.dumps(receiver_start()).encode())
+                except Exception as err:
+                    return self.send(400, json.dumps({"error": str(err)}).encode())
+            if req.get("action") in ("installer_start", "installer_mode"):
+                try:
+                    if req["action"] == "installer_mode":
+                        m = str(req.get("mode") or "")
+                        if m not in INST_MODES:
+                            raise ValueError("unknown installer")
+                        ENGINE_DIR.mkdir(parents=True, exist_ok=True)
+                        write_json(INST_MODE, {"mode": m})
+                        return self.send(200, json.dumps({"mode": installer_mode()}).encode())
+                    return self.send(200, json.dumps(installer_start()).encode())
                 except Exception as err:
                     return self.send(400, json.dumps({"error": str(err)}).encode())
             if req.get("action") == "receiver_install":
